@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Recepción Media Luna — 28 Habitaciones</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
@@ -326,6 +327,10 @@
     const SUPABASE_ANON_KEY = "sb_publishable_PPJFk6GhkTaGaU5wwxTklQ_kjG-XybH";
     const SUPABASE_ROW_ID = "medialuna_principal";
 
+    const sbClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
     const CATALOGO_BASE = {
       pequena: [
         { id: "peq_gotero_anal", nombre: "Gotero anal", precio: 8000 },
@@ -450,51 +455,42 @@
     }
 
     async function subirEstadoSupabase() {
+      if (!sbClient) {
+        setSyncEtiqueta("Local", "text-amber-300");
+        return;
+      }
       try {
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/recepcion_estado?id=eq.${SUPABASE_ROW_ID}`,
-          {
-            method: "PATCH",
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-              "Content-Type": "application/json",
-              Prefer: "return=minimal"
-            },
-            body: JSON.stringify({
-              estado: window.estado,
-              ajustes: ajustesExtra,
-              actualizado_por: turnoActual,
-              updated_at: new Date().toISOString()
-            })
-          }
-        );
-        setSyncEtiqueta(res.ok ? "Nube OK" : `Error ${res.status}`, res.ok ? "text-emerald-300" : "text-rose-400");
+        const { error } = await sbClient
+          .from("recepcion_estado")
+          .update({
+            estado: window.estado,
+            ajustes: ajustesExtra,
+            actualizado_por: turnoActual,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", SUPABASE_ROW_ID);
+        setSyncEtiqueta(error ? "Error nube" : "Nube OK", error ? "text-rose-400" : "text-emerald-300");
       } catch (_) {
         setSyncEtiqueta("Sin red", "text-amber-300");
       }
     }
 
     async function descargarEstadoSupabase() {
+      if (!sbClient) {
+        setSyncEtiqueta("Local", "text-amber-300");
+        return false;
+      }
       try {
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/recepcion_estado?id=eq.${SUPABASE_ROW_ID}&select=estado,ajustes`,
-          {
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-            }
-          }
-        );
-        if (!res.ok) {
-          setSyncEtiqueta(`Error ${res.status}`, "text-rose-400");
+        const { data, error } = await sbClient
+          .from("recepcion_estado")
+          .select("estado,ajustes")
+          .eq("id", SUPABASE_ROW_ID)
+          .maybeSingle();
+        if (error) {
+          setSyncEtiqueta("Error nube", "text-rose-400");
           return false;
         }
-        const rows = await res.json();
-        const row = rows?.[0];
-        if (row) {
-          aplicarEstadoRemoto(row.estado, row.ajustes);
-        }
+        if (data) aplicarEstadoRemoto(data.estado, data.ajustes);
         setSyncEtiqueta("Nube OK", "text-emerald-300");
         return true;
       } catch (_) {
