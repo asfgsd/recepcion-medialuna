@@ -88,10 +88,14 @@
 
     <!-- TAB 2: RESERVACIONES -->
     <section id="tab-reservas" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="text-base font-bold text-white">Reservaciones y Abonos</h2>
-      <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-bold text-white">Reservaciones y Abonos</h2>
+        <span class="text-xs text-purple-300">Aviso morado 4h antes · Bloqueo automático a 1h de la llegada</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-6 gap-2">
         <input id="res-cliente" type="text" placeholder="Nombre huésped" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
         <input id="res-hab" type="number" min="1" max="28" placeholder="Hab (1-28)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
+        <input id="res-fecha-hora" type="datetime-local" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
         <input id="res-abono" type="number" step="1000" placeholder="Abono ($)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
         <select id="res-metodo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs">
           <option value="efectivo">Efectivo</option>
@@ -524,6 +528,7 @@
             grande: normalizarSeccionCatalogo("grande", rowEstado.catalogo?.grande),
             nevera: normalizarSeccionCatalogo("nevera", rowEstado.catalogo?.nevera)
           },
+          reservas: Array.isArray(rowEstado.reservas) ? rowEstado.reservas : [],
           vitrina: { ...window.estado.vitrina, ...(rowEstado.vitrina || {}) },
           vitrinaPorMetodo: {
             efectivo: Number(rowEstado.vitrinaPorMetodo?.efectivo || 0),
@@ -755,6 +760,90 @@
       msg.classList.remove("hidden");
     };
 
+    // Lógica de reservaciones: 4h pre-aviso morado + bloqueo a 1h
+    function obtenerReservaActivaHab(num, ahoraMs = Date.now()) {
+      const lista = (window.estado.reservas || [])
+        .filter(r => Number(r.hab) === Number(num) && !r.completada && !r.cancelada && r.llegadaMs)
+        .sort((a, b) => Number(a.llegadaMs) - Number(b.llegadaMs));
+      if (!lista.length) return null;
+
+      const r = lista[0];
+      const diffMs = Number(r.llegadaMs) - ahoraMs;
+      const cuatroHorasMs = 4 * 60 * 60 * 1000;
+      const unaHoraMs = 60 * 60 * 1000;
+
+      const enVentana4h = diffMs <= cuatroHorasMs;
+      const bloqueada = diffMs <= unaHoraMs;
+      return { reserva: r, diffMs, enVentana4h, bloqueada };
+    }
+
+    function formatearCronometro(diffMs) {
+      if (diffMs <= 0) return "00:00:00 (Llegada)";
+      const totalSeg = Math.floor(diffMs / 1000);
+      const h = Math.floor(totalSeg / 3600);
+      const m = Math.floor((totalSeg % 3600) / 60);
+      const s = totalSeg % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function obtenerProximoCorteMs(ahora = new Date()) {
+      const manana = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1, 8, 0, 0, 0);
+      const corteManana = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 8, 0, 0, 0);
+      const corteNoche = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 19, 0, 0, 0);
+
+      if (ahora < corteManana) return { etiqueta: "Informe de la mañana", ms: corteManana.getTime(), otroMs: corteNoche.getTime() };
+      if (ahora < corteNoche) return { etiqueta: "Informe de la noche (~7 p. m.)", ms: corteNoche.getTime(), otroMs: manana.getTime() };
+      return { etiqueta: "Informe de la mañana", ms: manana.getTime(), otroMs: corteNoche.getTime() };
+    }
+
+    function construirTextoReservasInforme(ahora = new Date()) {
+      const activas = (window.estado.reservas || []).filter(r => !r.completada && !r.cancelada && r.llegadaMs);
+      if (!activas.length) return "";
+
+      const corte = obtenerProximoCorteMs(ahora);
+      const ventanaMs = 24 * 60 * 60 * 1000;
+
+      const avisosCercanos = activas.filter(r => {
+        const llegada = Number(r.llegadaMs);
+        if (llegada <= ahora.getTime() - 60 * 60 * 1000) return false;
+        const distActual = Math.abs(llegada - corte.ms);
+        const distOtro = Math.abs(llegada - corte.otroMs);
+        return distActual <= distOtro && (llegada - ahora.getTime()) <= ventanaMs;
+      });
+
+      if (!avisosCercanos.length) return "";
+
+      const lineas = ["", `*Aviso de reservaciones — ${corte.etiqueta}*`];
+      avisosCercanos
+        .sort((a, b) => Number(a.llegadaMs) - Number(b.llegadaMs))
+        .forEach(r => {
+          const rest = formatearCronometro(Number(r.llegadaMs) - ahora.getTime());
+          lineas.push(
+            `• Hab ${String(r.hab).padStart(2, "0")} · ${r.cliente} · ${r.horaTxt || ""} · En ${rest} · Abono $${Number(r.abono || 0).toLocaleString("es-CO")}`
+          );
+        });
+
+      return lineas.join("\n");
+    }
+
+    window.completarReservaHab = (id) => {
+      const r = (window.estado.reservas || []).find(x => x.id === id);
+      if (!r) return;
+      r.completada = true;
+      guardarEstadoBase();
+      abrirModalCheckin(Number(r.hab));
+    };
+
+    window.cancelarReservaHab = (id) => {
+      const r = (window.estado.reservas || []).find(x => x.id === id);
+      if (!r) return;
+      if (!confirm(`¿Cancelar la reserva de ${r.cliente} en Hab ${r.hab}?`)) return;
+      r.cancelada = true;
+      guardarEstadoBase();
+      window.renderHabitaciones();
+    };
+
+    // Stacks y precios
     function calcularPedidoVitrina() {
       const detalles = [];
       let totalUnidades = 0;
@@ -939,13 +1028,14 @@
       const hoteleria = e.habitaciones.reduce((acc, h) => acc + Number(h.cobro || 0), 0);
       const ocupadas = e.habitaciones.filter(h => h.ocupada).length;
       const enLimpieza = e.habitaciones.filter(h => !h.ocupada && h.limpieza).length;
-      const libres = 28 - ocupadas - enLimpieza;
+      const bloqueadas = e.habitaciones.filter(h => !h.ocupada && obtenerReservaActivaHab(h.num)?.bloqueada).length;
+      const libres = Math.max(0, 28 - ocupadas - enLimpieza - bloqueadas);
       const vitrinaTotal = Number(e.vitrina.nevera || 0) + Number(e.vitrina.grande || 0) + Number(e.vitrina.pequena || 0);
       const lavanderia = Number(e.lavanderiaPrendas || 0) * Number(e.precioLavanderia || 2000);
       const abonosReservas = e.reservas.reduce((acc, r) => acc + Number(r.abono || 0), 0);
       const efectivo = Number(e.divisiones?.efectivo || 0);
       const nequi = Number(e.divisiones?.nequi || 0);
-      return { hoteleria, ocupadas, enLimpieza, libres, vitrinaTotal, lavanderia, abonosReservas, efectivo, nequi, totalGeneral: efectivo + nequi };
+      return { hoteleria, ocupadas, enLimpieza, bloqueadas, libres, vitrinaTotal, lavanderia, abonosReservas, efectivo, nequi, totalGeneral: efectivo + nequi };
     };
 
     // Check-in, Salida y Limpieza
@@ -962,6 +1052,11 @@
     }
 
     function abrirModalCheckin(num) {
+      const infoRes = obtenerReservaActivaHab(num);
+      if (infoRes?.bloqueada) {
+        alert(`Habitación ${String(num).padStart(2, "0")} BLOQUEADA por reservación de ${infoRes.reserva.cliente} (${infoRes.reserva.horaTxt}). Completa o cancela la reserva en Reservaciones.`);
+        return;
+      }
       const h = window.estado.habitaciones.find(x => x.num === num);
       if (!h) return;
       habCheckinActual = num;
@@ -1181,6 +1276,17 @@
       `).join("") || `<li class="py-1.5 text-slate-500">Sin compras cobradas aún.</li>`;
     }
 
+    function actualizarCronometrosEnVivo() {
+      const ahoraMs = Date.now();
+      document.querySelectorAll("[data-crono-hab]").forEach((el) => {
+        const num = Number(el.dataset.cronoHab);
+        const info = obtenerReservaActivaHab(num, ahoraMs);
+        if (info && info.enVentana4h) {
+          el.textContent = formatearCronometro(info.diffMs);
+        }
+      });
+    }
+
     window.renderHabitaciones = () => {
       const t = window.estado.tarifas;
       const precioLav = Number(window.estado.precioLavanderia || 2000);
@@ -1189,44 +1295,68 @@
       document.getElementById("titulo-lavanderia").textContent =
         `Lavandería (base $${precioLav.toLocaleString("es-CO")}/prenda)`;
 
+      const ahoraMs = Date.now();
       const grid = document.getElementById("grid-habitaciones");
       if (grid) {
         grid.innerHTML = "";
         window.estado.habitaciones.forEach((h) => {
           const enLimpieza = !h.ocupada && Boolean(h.limpieza);
+          const infoRes = !h.ocupada ? obtenerReservaActivaHab(h.num, ahoraMs) : null;
+          const mostrarMorado = Boolean(infoRes && infoRes.enVentana4h);
+          const bloqueada = Boolean(infoRes && infoRes.bloqueada);
+
           const card = document.createElement("div");
-          card.className = `p-3 rounded-xl border flex flex-col justify-between gap-2 ${
+          card.className = `relative overflow-hidden p-3 rounded-xl border flex flex-col justify-between gap-2 ${
             h.ocupada
               ? "border-rose-700/70 bg-rose-950/35"
-              : enLimpieza
-                ? "border-cyan-600/70 bg-cyan-950/30"
-                : "border-emerald-700/70 bg-emerald-950/25"
+              : bloqueada
+                ? "border-fuchsia-500 bg-purple-950/75"
+                : enLimpieza
+                  ? "border-cyan-600/70 bg-cyan-950/30"
+                  : "border-emerald-700/70 bg-emerald-950/25"
           }`;
+
+          const overlayMorado = mostrarMorado
+            ? `
+              <div class="pointer-events-none absolute inset-0 bg-purple-700/45 border-2 border-fuchsia-400/90 rounded-xl flex flex-col justify-end p-2">
+                <div class="bg-purple-950/90 border border-fuchsia-300/70 rounded-lg px-2 py-1 text-center shadow">
+                  <div class="text-[10px] font-bold uppercase tracking-wide text-fuchsia-200">Reservada en</div>
+                  <div class="text-xs font-mono font-bold text-white" data-crono-hab="${h.num}">${formatearCronometro(infoRes.diffMs)}</div>
+                </div>
+              </div>
+            `
+            : "";
+
           card.innerHTML = `
             <div>
               <div class="flex justify-between items-center">
                 <strong class="text-sm text-white">Hab ${String(h.num).padStart(2, "0")}</strong>
                 <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-900/80 text-slate-200">${
-                  h.ocupada ? h.modalidad : enLimpieza ? "Limpieza" : "Libre"
+                  h.ocupada ? h.modalidad : bloqueada ? "Bloqueada" : enLimpieza ? "Limpieza" : "Libre"
                 }</span>
               </div>
               <div class="text-[11px] text-slate-300 mt-1">
                 ${
                   h.ocupada
                     ? `Cobrado: $${Number(h.cobro).toLocaleString("es-CO")} (${h.metodo})`
-                    : enLimpieza
-                      ? "Pendiente de aseo"
-                      : "Lista para check-in"
+                    : bloqueada
+                      ? `Reserva: ${infoRes.reserva.cliente}`
+                      : enLimpieza
+                        ? "Pendiente de aseo"
+                        : "Lista para check-in"
                 }
               </div>
             </div>
             ${
               h.ocupada
-                ? `<button onclick="salidaHabitacion(${h.num})" class="w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">Salida</button>`
-                : enLimpieza
-                  ? `<button onclick="finalizarLimpieza(${h.num})" class="w-full py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold">Listo / Disponible</button>`
-                  : `<button onclick="abrirModalCheckin(${h.num})" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Check-in</button>`
+                ? `<button onclick="salidaHabitacion(${h.num})" class="relative z-10 w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">Salida</button>`
+                : bloqueada
+                  ? `<button onclick="cambiarTab('reservas')" class="relative z-10 w-full py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold">Ver reserva</button>`
+                  : enLimpieza
+                    ? `<button onclick="finalizarLimpieza(${h.num})" class="relative z-10 w-full py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold">Listo / Disponible</button>`
+                    : `<button onclick="abrirModalCheckin(${h.num})" class="relative z-10 w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Check-in</button>`
             }
+            ${overlayMorado}
           `;
           grid.appendChild(card);
         });
@@ -1238,7 +1368,7 @@
       const ped = calcularPedidoVitrina();
 
       document.getElementById("resumen-hab-txt").textContent =
-        `Libres: ${r.libres} · Ocupadas: ${r.ocupadas} · Limpieza: ${r.enLimpieza} · Efectivo: $${r.efectivo.toLocaleString("es-CO")} · Nequi: $${r.nequi.toLocaleString("es-CO")}`;
+        `Libres: ${r.libres} · Ocupadas: ${r.ocupadas} · Limpieza: ${r.enLimpieza} · Bloqueadas: ${r.bloqueadas} · Efectivo: $${r.efectivo.toLocaleString("es-CO")} · Nequi: $${r.nequi.toLocaleString("es-CO")}`;
       document.getElementById("cierre-efectivo-total").textContent = `$${r.efectivo.toLocaleString("es-CO")}`;
       document.getElementById("cierre-nequi-total").textContent = `$${r.nequi.toLocaleString("es-CO")}`;
       document.getElementById("cierre-efectivo-vitrina").textContent = `Vitrina/Nevera Efectivo: $${vEf.toLocaleString("es-CO")}`;
@@ -1263,13 +1393,33 @@
     function registrarReserva() {
       const cliente = document.getElementById("res-cliente").value.trim();
       const hab = Number(document.getElementById("res-hab").value);
+      const fechaHoraRaw = document.getElementById("res-fecha-hora").value;
       const abono = Number(document.getElementById("res-abono").value);
       const metodo = document.getElementById("res-metodo").value === "nequi" ? "nequi" : "efectivo";
-      if (!cliente || !hab || !abono) return;
-      window.estado.reservas.push({ cliente, hab, abono, metodo, fecha: new Date().toLocaleString("es-CO") });
+      if (!cliente || !hab || !fechaHoraRaw || !abono) {
+        alert("Completa huésped, habitación, fecha/hora de llegada y abono.");
+        return;
+      }
+      const llegadaDate = new Date(fechaHoraRaw);
+      if (Number.isNaN(llegadaDate.getTime())) return;
+
+      window.estado.reservas.push({
+        id: "res_" + Date.now(),
+        cliente,
+        hab,
+        fechaIso: fechaHoraRaw,
+        llegadaMs: llegadaDate.getTime(),
+        horaTxt: llegadaDate.toLocaleString("es-CO"),
+        abono,
+        metodo,
+        completada: false,
+        cancelada: false,
+        fecha: new Date().toLocaleString("es-CO")
+      });
       window.estado.divisiones[metodo] += abono;
       document.getElementById("res-cliente").value = "";
       document.getElementById("res-hab").value = "";
+      document.getElementById("res-fecha-hora").value = "";
       document.getElementById("res-abono").value = "";
       guardarEstadoBase();
       window.renderHabitaciones();
@@ -1278,9 +1428,33 @@
     function renderReservas() {
       const ul = document.getElementById("lista-reservas");
       if (!ul) return;
-      ul.innerHTML = window.estado.reservas.map(r =>
-        `<li class="py-2 flex justify-between"><span>Hab ${r.hab} — ${r.cliente} (${r.metodo})</span><span class="text-emerald-300">$${Number(r.abono).toLocaleString("es-CO")}</span></li>`
-      ).join("") || `<li class="py-2 text-slate-500">Sin reservaciones registradas.</li>`;
+      const activas = (window.estado.reservas || []).filter(r => !r.cancelada);
+      ul.innerHTML = activas.map(r => {
+        const diffMs = Number(r.llegadaMs || 0) - Date.now();
+        const estadoTxt = r.completada
+          ? `<span class="text-emerald-300">Check-in hecho</span>`
+          : diffMs <= 60 * 60 * 1000
+            ? `<span class="text-fuchsia-300 font-semibold">BLOQUEADA (${formatearCronometro(diffMs)})</span>`
+            : `<span class="text-slate-300">Llegada: ${r.horaTxt || r.fecha}</span>`;
+        return `
+          <li class="py-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <b>Hab ${String(r.hab).padStart(2, "0")}</b> — ${r.cliente} (${r.metodo}) · ${estadoTxt}
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-emerald-300 font-mono">$${Number(r.abono).toLocaleString("es-CO")}</span>
+              ${
+                r.completada
+                  ? ""
+                  : `
+                    <button onclick="completarReservaHab('${r.id}')" class="px-2 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white">Check-in</button>
+                    <button onclick="cancelarReservaHab('${r.id}')" class="px-2 py-1 rounded bg-rose-700 hover:bg-rose-600 text-white">Cancelar</button>
+                  `
+              }
+            </div>
+          </li>
+        `;
+      }).join("") || `<li class="py-2 text-slate-500">Sin reservaciones registradas.</li>`;
     }
 
     function registrarLavanderia() {
@@ -1318,7 +1492,15 @@
       const lineas = lista.length
         ? lista.map(a => `• ${a.nombre} (${a.metodo}): ${a.monto >= 0 ? "+" : "-"}$${Math.abs(a.monto).toLocaleString("es-CO")}`)
         : ["• Sin ajustes extra en el mes"];
-      return [baseTexto, "", "*Ajustes / Costos extra:*", ...lineas, `Subtotal ajustes: ${totalAj >= 0 ? "+" : "-"}$${Math.abs(totalAj).toLocaleString("es-CO")}`].join("\n");
+      const textoRes = construirTextoReservasInforme(new Date());
+      return [
+        baseTexto,
+        "",
+        "*Ajustes / Costos extra:*",
+        ...lineas,
+        `Subtotal ajustes: ${totalAj >= 0 ? "+" : "-"}$${Math.abs(totalAj).toLocaleString("es-CO")}`,
+        textoRes
+      ].filter(Boolean).join("\n");
     }
 
     window.agregarAjusteConNombre = () => {
@@ -1370,7 +1552,7 @@
         `*Divisiones de caja:*`,
         `• Efectivo: $${r.efectivo.toLocaleString("es-CO")}`,
         `• Nequi: $${r.nequi.toLocaleString("es-CO")}`,
-        `*Hotelería (28 hab):* Libres ${r.libres} | Ocupadas ${r.ocupadas} | Limpieza ${r.enLimpieza} — $${r.hoteleria.toLocaleString("es-CO")}`,
+        `*Hotelería (28 hab):* Libres ${r.libres} | Ocupadas ${r.ocupadas} | Limpieza ${r.enLimpieza} | Bloqueadas ${r.bloqueadas} — $${r.hoteleria.toLocaleString("es-CO")}`,
         `*Vitrina y Nevera:* Grande $${window.estado.vitrina.grande.toLocaleString("es-CO")} | Pequeña $${window.estado.vitrina.pequena.toLocaleString("es-CO")} | Nevera $${window.estado.vitrina.nevera.toLocaleString("es-CO")} (Ef: $${vEf.toLocaleString("es-CO")} · Nequi: $${vNq.toLocaleString("es-CO")})`,
         `*Lavandería:* ${window.estado.lavanderiaPrendas} prendas ($${r.lavanderia.toLocaleString("es-CO")})`,
         `*Reservaciones:* Abonos $${r.abonosReservas.toLocaleString("es-CO")}`,
@@ -1488,6 +1670,10 @@
     cargarEstadoBase();
     window.cambiarSubfaseVitrina("grande");
     window.renderHabitaciones();
+    setInterval(() => {
+      actualizarCronometrosEnVivo();
+      renderReservas();
+    }, 1000);
     abrirPantallaEntrada();
     descargarEstadoSupabase().then(() => window.renderHabitaciones());
   </script>
