@@ -59,7 +59,7 @@
     <div id="banner-corte-pendiente" class="hidden bg-amber-950/70 border border-amber-600/70 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <p class="text-xs font-bold text-amber-200" id="titulo-corte-pendiente">Corte pendiente por enviar</p>
-        <p class="text-xs text-amber-100/80" id="detalle-corte-pendiente">Listo para despachar al 3183660720.</p>
+        <p class="text-xs text-amber-100/80" id="detalle-corte-pendiente">Listo para despachar a Wilmar (3183660720).</p>
       </div>
       <div class="flex gap-2">
         <button onclick="enviarCortePendienteWhatsApp()" class="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-500 text-white text-xs font-semibold">Abrir WhatsApp</button>
@@ -195,14 +195,12 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-bold text-white">Visor y Envío de Informes</h3>
-            <p class="text-xs text-slate-400">Ajustes y reportes mensuales se gestionan en <button onclick="abrirMenuJefes('informes')" class="text-indigo-300 underline font-semibold">Menú Jefes → Informes/Extras</button>.</p>
+            <p class="text-xs text-slate-400">Ajustes, reinicio e informe mensual están en <button onclick="abrirMenuJefes('informes')" class="text-indigo-300 underline font-semibold">Menú Jefes → Informes/Extras</button>.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="reiniciarTodoInformeYDinero()" class="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow">
-              Reiniciar
-            </button>
             <select id="sel-destino-wa" onchange="toggleDestinoWA(); actualizarVisorInformesWA();" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-              <option value="fijo" selected>Fijo (3183660720)</option>
+              <option value="wilmar" selected>Wilmar (3183660720)</option>
+              <option value="wilson">Wilson (3016373298)</option>
               <option value="celular">Otro número / celular</option>
               <option value="elegir">Elegir chat en WhatsApp</option>
             </select>
@@ -214,7 +212,7 @@
 
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
-            <span class="text-slate-300">Destino activo: <strong id="lbl-destino-wa" class="text-emerald-300 font-mono">3183660720</strong></span>
+            <span class="text-slate-300">Destino activo: <strong id="lbl-destino-wa" class="text-emerald-300 font-mono">Wilmar (3183660720)</strong></span>
             <div class="flex gap-2">
               <button onclick="verInformeEnVisor('corte')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Ver corte</button>
               <button onclick="verInformeEnVisor('mes')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Ver mensual</button>
@@ -256,7 +254,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
         <div>
           <h3 class="text-base font-bold text-indigo-300">Menú Jefes — Control Operativo</h3>
-          <p class="text-xs text-slate-400">Stacks y pedidos de vitrina · Precios vitrina/lavandería · Tarifas habitaciones · Informes/Extras</p>
+          <p class="text-xs text-slate-400">Stacks y pedidos de vitrina · Precios vitrina/lavandería · Tarifas habitaciones · Informes/Extras · Contraseña</p>
         </div>
         <button onclick="cerrarMenuJefes()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Cerrar</button>
       </div>
@@ -274,6 +272,7 @@
           <button id="jtab-btn-precios" onclick="cambiarTabJefes('precios')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Precios Vitrina / Lavandería</button>
           <button id="jtab-btn-tarifas" onclick="cambiarTabJefes('tarifas')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Tarifas Habitaciones</button>
           <button id="jtab-btn-informes" onclick="cambiarTabJefes('informes')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Informes/Extras</button>
+          <button id="jtab-btn-clave" onclick="cambiarTabJefes('clave')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Contraseña</button>
         </div>
 
         <div id="jtab-stacks" class="space-y-3">
@@ -308,7 +307,12 @@
 
         <div id="jtab-informes" class="hidden space-y-3">
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
-            <h4 class="text-sm font-bold text-white">Ajustes / Costos extra con nombre</h4>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm font-bold text-white">Ajustes / Costos extra con nombre</h4>
+              <button onclick="reiniciarTodoInformeYDinero()" class="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold shadow">
+                Reiniciar
+              </button>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
               <input id="ajuste-nombre" type="text" placeholder="Nombre (ej. Recargo aseo / Descuento)" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
               <input id="ajuste-monto" type="number" step="500" placeholder="Monto (+ o -)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
@@ -330,6 +334,20 @@
             <pre id="salida-informe-mensual" class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-slate-200 whitespace-pre-wrap">Elige un mes y pulsa "Generar mes".</pre>
           </div>
         </div>
+
+        <div id="jtab-clave" class="hidden space-y-3 max-w-md">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+            <h4 class="text-sm font-bold text-white">Cambiar contraseña</h4>
+            <div class="space-y-2">
+              <label class="block text-slate-300">Contraseña nueva</label>
+              <input id="nueva-clave-jefes" type="password" placeholder="Escribe la nueva contraseña" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+              <label class="block text-slate-300">Repetir contraseña nueva</label>
+              <input id="repetir-clave-jefes" type="password" placeholder="Repite la contraseña nueva" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            </div>
+            <p id="mensaje-cambio-clave" class="hidden text-xs"></p>
+            <button onclick="cambiarClaveJefes()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Aceptar</button>
+          </div>
+        </div>
       </div>
 
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
@@ -341,10 +359,12 @@
 
   <script>
     const APP_STATE_KEY = "recepcion_medialuna_estado_v5";
-    const WA_FIJO = "573183660720";
+    const WA_WILMAR = "573183660720";
+    const WA_WILSON = "573016373298";
     const WA_CEL_KEY = "recepcion_wa_celular_v1";
     const WA_MODO_KEY = "recepcion_wa_modo_v1";
-    const CLAVE_JEFES = "Luna123";
+    const CLAVE_JEFES_DEFAULT = "Luna123";
+    const CLAVE_JEFES_KEY = "recepcion_clave_jefes_v1";
 
     // Conexión Supabase
     const SUPABASE_URL = "https://xubxkgxcksdyajsmoupg.supabase.co";
@@ -418,6 +438,7 @@
     let tabJefesActiva = "stacks";
     let esJefes = false;
     let turnoActual = "Mercedes";
+    let claveJefesActual = CLAVE_JEFES_DEFAULT;
     let ajustesExtra = [];
     let cortesPendientes = [];
     let carritoVitrina = [];
@@ -439,7 +460,8 @@
       vitrinaPorMetodo: { efectivo: 0, nequi: 0 },
       comprasVitrina: [],
       lavanderiaPrendas: 0,
-      divisiones: { efectivo: 0, nequi: 0 }
+      divisiones: { efectivo: 0, nequi: 0 },
+      claveJefes: CLAVE_JEFES_DEFAULT
     };
 
     function normalizarSeccionCatalogo(sec, lista) {
@@ -484,6 +506,13 @@
           };
         });
 
+        const claveRemota = typeof rowEstado.claveJefes === "string" && rowEstado.claveJefes.trim()
+          ? rowEstado.claveJefes.trim()
+          : (localStorage.getItem(CLAVE_JEFES_KEY) || CLAVE_JEFES_DEFAULT);
+
+        claveJefesActual = claveRemota;
+        localStorage.setItem(CLAVE_JEFES_KEY, claveJefesActual);
+
         window.estado = {
           ...window.estado,
           ...rowEstado,
@@ -504,7 +533,8 @@
           divisiones: {
             efectivo: Number(rowEstado.divisiones?.efectivo || 0),
             nequi: Number(rowEstado.divisiones?.nequi || 0)
-          }
+          },
+          claveJefes: claveJefesActual
         };
         localStorage.setItem(APP_STATE_KEY, JSON.stringify(window.estado));
       }
@@ -578,6 +608,9 @@
 
     function cargarEstadoBase() {
       try {
+        const savedKey = localStorage.getItem(CLAVE_JEFES_KEY);
+        if (savedKey && savedKey.trim()) claveJefesActual = savedKey.trim();
+
         const raw = JSON.parse(localStorage.getItem(APP_STATE_KEY));
         if (raw && Array.isArray(raw.habitaciones)) {
           aplicarEstadoRemoto(raw, null);
@@ -588,6 +621,8 @@
     }
 
     function guardarEstadoBase() {
+      window.estado.claveJefes = claveJefesActual;
+      localStorage.setItem(CLAVE_JEFES_KEY, claveJefesActual);
       localStorage.setItem(APP_STATE_KEY, JSON.stringify(window.estado));
       localStorage.setItem("recepcion_ajustes_extra_v1", JSON.stringify(ajustesExtra));
       subirEstadoSupabase();
@@ -619,13 +654,13 @@
     };
 
     window.entrarJefes = async () => {
+      await descargarEstadoSupabase();
       const clave = (document.getElementById("entrada-clave-jefes")?.value || "").trim();
-      if (clave === CLAVE_JEFES) {
+      if (clave === claveJefesActual) {
         esJefes = true;
         document.getElementById("lbl-admin-header").textContent = "Jefes";
         document.getElementById("entrada-error-jefes")?.classList.add("hidden");
         mostrarAppPrincipal();
-        await descargarEstadoSupabase();
         window.renderHabitaciones();
       } else {
         document.getElementById("entrada-error-jefes")?.classList.remove("hidden");
@@ -634,7 +669,7 @@
 
     // Menú Jefes unificado
     window.abrirMenuJefes = (tabInicial = "stacks") => {
-      tabJefesActiva = ["stacks", "precios", "tarifas", "informes"].includes(tabInicial) ? tabInicial : "stacks";
+      tabJefesActiva = ["stacks", "precios", "tarifas", "informes", "clave"].includes(tabInicial) ? tabInicial : "stacks";
       document.getElementById("jefes-menu-clave-input").value = "";
       document.getElementById("jefes-menu-error-clave").classList.add("hidden");
       document.getElementById("modal-menu-jefes").classList.remove("hidden");
@@ -650,7 +685,7 @@
 
     window.validarClaveMenuJefes = () => {
       const clave = (document.getElementById("jefes-menu-clave-input").value || "").trim();
-      if (clave === CLAVE_JEFES) {
+      if (clave === claveJefesActual) {
         esJefes = true;
         document.getElementById("lbl-admin-header").textContent = "Jefes";
         desbloquearContenidoMenuJefes();
@@ -668,6 +703,10 @@
       document.getElementById("tarifa-bano").value = window.estado.tarifas.bano;
       document.getElementById("tarifa-sencilla").value = window.estado.tarifas.sencilla;
       document.getElementById("tarifa-rato").value = window.estado.tarifas.rato;
+      document.getElementById("nueva-clave-jefes").value = "";
+      document.getElementById("repetir-clave-jefes").value = "";
+      const msgClave = document.getElementById("mensaje-cambio-clave");
+      if (msgClave) msgClave.classList.add("hidden");
 
       renderStacksJefes();
       renderEditorCatalogoPrecios();
@@ -676,7 +715,7 @@
 
     window.cambiarTabJefes = (tab) => {
       tabJefesActiva = tab;
-      ["stacks", "precios", "tarifas", "informes"].forEach((t) => {
+      ["stacks", "precios", "tarifas", "informes", "clave"].forEach((t) => {
         document.getElementById("jtab-" + t)?.classList.toggle("hidden", t !== tab);
         const btn = document.getElementById("jtab-btn-" + t);
         if (btn) {
@@ -685,6 +724,35 @@
             : "px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200";
         }
       });
+    };
+
+    window.cambiarClaveJefes = () => {
+      if (!esJefes) return;
+      const nueva = (document.getElementById("nueva-clave-jefes")?.value || "").trim();
+      const repetir = (document.getElementById("repetir-clave-jefes")?.value || "").trim();
+      const msg = document.getElementById("mensaje-cambio-clave");
+      if (!msg) return;
+
+      if (!nueva || !repetir) {
+        msg.textContent = "Escribe y repite la nueva contraseña.";
+        msg.className = "text-xs text-rose-400";
+        msg.classList.remove("hidden");
+        return;
+      }
+      if (nueva !== repetir) {
+        msg.textContent = "Las contraseñas no coinciden. Verifica ambos campos.";
+        msg.className = "text-xs text-rose-400";
+        msg.classList.remove("hidden");
+        return;
+      }
+
+      claveJefesActual = nueva;
+      guardarEstadoBase();
+      document.getElementById("nueva-clave-jefes").value = "";
+      document.getElementById("repetir-clave-jefes").value = "";
+      msg.textContent = "Contraseña actualizada. La anterior ya no es válida.";
+      msg.className = "text-xs text-emerald-300 font-semibold";
+      msg.classList.remove("hidden");
     };
 
     function calcularPedidoVitrina() {
@@ -1320,17 +1388,18 @@
     }
 
     function obtenerEtiquetaDestinoWA() {
-      const modo = document.getElementById("sel-destino-wa")?.value || "fijo";
+      const modo = document.getElementById("sel-destino-wa")?.value || "wilmar";
+      if (modo === "wilson") return "Wilson (3016373298)";
       if (modo === "elegir") return "Selector de WhatsApp / Compartir";
       if (modo === "celular") {
         const limpio = normalizarNumeroCO(document.getElementById("input-numero-wa")?.value);
         return limpio ? limpio.replace(/^57/, "") : "Sin número";
       }
-      return "3183660720";
+      return "Wilmar (3183660720)";
     }
 
     window.toggleDestinoWA = () => {
-      const modo = document.getElementById("sel-destino-wa")?.value || "fijo";
+      const modo = document.getElementById("sel-destino-wa")?.value || "wilmar";
       const input = document.getElementById("input-numero-wa");
       localStorage.setItem(WA_MODO_KEY, modo);
       if (input) input.classList.toggle("hidden", modo !== "celular");
@@ -1355,7 +1424,7 @@
     };
 
     function despacharTextoWhatsApp(texto, volverAEntrada = false) {
-      const modo = document.getElementById("sel-destino-wa")?.value || "fijo";
+      const modo = document.getElementById("sel-destino-wa")?.value || "wilmar";
       const input = document.getElementById("input-numero-wa");
       if (modo === "elegir") {
         if (navigator.share) {
@@ -1368,7 +1437,8 @@
         if (volverAEntrada) abrirPantallaEntrada();
         return;
       }
-      let destino = WA_FIJO;
+      let destino = WA_WILMAR;
+      if (modo === "wilson") destino = WA_WILSON;
       if (modo === "celular") {
         const limpio = normalizarNumeroCO(input?.value);
         if (!limpio) {
@@ -1406,7 +1476,7 @@
     };
 
     (() => {
-      const modo = localStorage.getItem(WA_MODO_KEY) || "fijo";
+      const modo = localStorage.getItem(WA_MODO_KEY) || "wilmar";
       const cel = localStorage.getItem(WA_CEL_KEY) || "";
       const sel = document.getElementById("sel-destino-wa");
       const input = document.getElementById("input-numero-wa");
