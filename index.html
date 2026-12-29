@@ -456,8 +456,10 @@
         limpieza: false,
         modalidad: "libre",
         cobro: 0,
-        metodo: "efectivo"
+        metodo: "efectivo",
+        horaIngreso: ""
       })),
+      historialIngresos: [],
       tarifas: { bano: 50000, sencilla: 30000, rato: 20000 },
       precioLavanderia: 2000,
       catalogo: JSON.parse(JSON.stringify(CATALOGO_BASE)),
@@ -469,6 +471,13 @@
       divisiones: { efectivo: 0, nequi: 0 },
       claveJefes: CLAVE_JEFES_DEFAULT
     };
+
+    function etiquetaModalidad(mod) {
+      if (mod === "rato") return "Rato";
+      if (mod === "sencilla") return "Amanecida sencilla";
+      if (mod === "bano") return "Amanecida con baño";
+      return mod || "Ingreso";
+    }
 
     function normalizarSeccionCatalogo(sec, lista) {
       const baseSec = CATALOGO_BASE[sec] || [];
@@ -508,7 +517,8 @@
             limpieza,
             modalidad: ocupada ? (prev.modalidad || "bano") : (limpieza ? "limpieza" : "libre"),
             cobro: Number(prev.cobro || 0),
-            metodo: prev.metodo === "nequi" ? "nequi" : "efectivo"
+            metodo: prev.metodo === "nequi" ? "nequi" : "efectivo",
+            horaIngreso: ocupada ? (prev.horaIngreso || "") : ""
           };
         });
 
@@ -523,6 +533,7 @@
           ...window.estado,
           ...rowEstado,
           habitaciones: habsNorm,
+          historialIngresos: Array.isArray(rowEstado.historialIngresos) ? rowEstado.historialIngresos : [],
           tarifas: { ...window.estado.tarifas, ...(rowEstado.tarifas || {}) },
           precioLavanderia: Number(rowEstado.precioLavanderia || 2000),
           catalogo: {
@@ -832,6 +843,21 @@
       return lineas.join("\n");
     }
 
+    function construirTextoIngresosInforme() {
+      const activas = (window.estado.habitaciones || []).filter(h => h.ocupada);
+      const historial = Array.isArray(window.estado.historialIngresos) ? window.estado.historialIngresos : [];
+      if (!activas.length && !historial.length) return "";
+
+      const lineas = ["", "*Horas de ingreso (rato / amanecida):*"];
+      activas.forEach(h => {
+        lineas.push(`• Hab ${String(h.num).padStart(2, "0")} · ${etiquetaModalidad(h.modalidad)} · Ingreso ${h.horaIngreso || "—"} (activa)`);
+      });
+      historial.slice(0, 15).forEach(item => {
+        lineas.push(`• Hab ${String(item.hab).padStart(2, "0")} · ${etiquetaModalidad(item.modalidad)} · Ingreso ${item.horaIngreso || "—"} (${item.metodo})`);
+      });
+      return lineas.join("\n");
+    }
+
     window.completarReservaHab = (id) => {
       const r = (window.estado.reservas || []).find(x => x.id === id);
       if (!r) return;
@@ -1007,8 +1033,10 @@
         limpieza: false,
         modalidad: "libre",
         cobro: 0,
-        metodo: "efectivo"
+        metodo: "efectivo",
+        horaIngreso: ""
       }));
+      window.estado.historialIngresos = [];
       window.estado.reservas = [];
       window.estado.vitrina = { nevera: 0, grande: 0, pequena: 0 };
       window.estado.vitrinaPorMetodo = { efectivo: 0, nequi: 0 };
@@ -1111,17 +1139,29 @@
       const abonoPrevio = reservaCheckinActual ? Number(reservaCheckinActual.abono || 0) : 0;
       if (reservaCheckinActual) {
         const metodoAbono = reservaCheckinActual.metodo === "nequi" ? "nequi" : "efectivo";
-        // Evita doble conteo: el abono ya se había sumado a divisiones al guardar la reserva
         window.estado.divisiones[metodoAbono] = Math.max(0, Number(window.estado.divisiones[metodoAbono] || 0) - abonoPrevio);
         reservaCheckinActual.completada = true;
       }
+
+      const ahora = new Date();
+      const horaIngreso = ahora.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
 
       h.ocupada = true;
       h.limpieza = false;
       h.modalidad = tipo;
       h.cobro = saldoCobrado + abonoPrevio;
       h.metodo = metodo;
+      h.horaIngreso = horaIngreso;
       window.estado.divisiones[metodo] = Number(window.estado.divisiones[metodo] || 0) + saldoCobrado + abonoPrevio;
+
+      window.estado.historialIngresos = Array.isArray(window.estado.historialIngresos) ? window.estado.historialIngresos : [];
+      window.estado.historialIngresos.unshift({
+        hab: h.num,
+        modalidad: tipo,
+        horaIngreso,
+        metodo,
+        turno: turnoActual
+      });
 
       cerrarModalCheckin();
       guardarEstadoBase();
@@ -1134,6 +1174,7 @@
       h.ocupada = false;
       h.limpieza = true;
       h.modalidad = "limpieza";
+      h.horaIngreso = "";
       guardarEstadoBase();
       window.renderHabitaciones();
     }
@@ -1144,6 +1185,7 @@
       h.ocupada = false;
       h.limpieza = false;
       h.modalidad = "libre";
+      h.horaIngreso = "";
       guardarEstadoBase();
       window.renderHabitaciones();
     }
@@ -1369,7 +1411,7 @@
               <div class="text-[11px] text-slate-300 mt-1">
                 ${
                   h.ocupada
-                    ? `Cobrado: $${Number(h.cobro).toLocaleString("es-CO")} (${h.metodo})`
+                    ? `Ingreso ${h.horaIngreso || "—"} · $${Number(h.cobro).toLocaleString("es-CO")} (${h.metodo})`
                     : bloqueada
                       ? `Reserva: ${infoRes.reserva.cliente}`
                       : enLimpieza
@@ -1517,15 +1559,17 @@
 
     const mesActualClave = (f = new Date()) => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}`;
 
-    function construirTextoConAjustes(baseTexto, mesClave) {
+    function construirTextoConAjustes(baseTexto, mesClave, incluirIngresos = false) {
       const lista = ajustesExtra.filter(a => a.mes === mesClave);
       const totalAj = lista.reduce((acc, a) => acc + Number(a.monto || 0), 0);
       const lineas = lista.length
         ? lista.map(a => `• ${a.nombre} (${a.metodo}): ${a.monto >= 0 ? "+" : "-"}$${Math.abs(a.monto).toLocaleString("es-CO")}`)
         : ["• Sin ajustes extra en el mes"];
+      const textoIngresos = incluirIngresos ? construirTextoIngresosInforme() : "";
       const textoRes = construirTextoReservasInforme(new Date());
       return [
         baseTexto,
+        textoIngresos,
         "",
         "*Ajustes / Costos extra:*",
         ...lineas,
@@ -1563,7 +1607,7 @@
         `Nequi: $${r.nequi.toLocaleString("es-CO")}`,
         `Total neto: *$${r.totalGeneral.toLocaleString("es-CO")}*`
       ].join("\n");
-      const texto = construirTextoConAjustes(encabezado, mes);
+      const texto = construirTextoConAjustes(encabezado, mes, false);
       const salida = document.getElementById("salida-informe-mensual");
       if (salida) salida.textContent = texto;
       return texto;
@@ -1589,7 +1633,7 @@
         `*Reservaciones:* Abonos $${r.abonosReservas.toLocaleString("es-CO")}`,
         `*Total general:* $${r.totalGeneral.toLocaleString("es-CO")}`
       ].join("\n");
-      el.textContent = construirTextoConAjustes(base, mesActualClave());
+      el.textContent = construirTextoConAjustes(base, mesActualClave(), true);
     };
 
     function normalizarNumeroCO(raw) {
@@ -1710,4 +1754,3 @@
   </script>
 </body>
 </html>
-
