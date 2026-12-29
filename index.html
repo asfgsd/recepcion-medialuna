@@ -39,7 +39,8 @@
         <h1 class="text-xl font-bold text-white">Recepción Media Luna</h1>
         <p class="text-xs text-slate-400">
           28 habitaciones · Turno: <span id="lbl-turno-header" class="text-cyan-300 font-semibold">Mercedes</span> ·
-          Acceso: <span id="lbl-admin-header" class="text-indigo-300 font-semibold">Turno</span>
+          Acceso: <span id="lbl-admin-header" class="text-indigo-300 font-semibold">Turno</span> ·
+          Sync: <span id="lbl-sync-estado" class="text-amber-300 font-semibold">Conectando...</span>
         </p>
       </div>
       <div class="flex flex-wrap gap-2 text-xs">
@@ -99,7 +100,7 @@
       <ul id="lista-reservas" class="divide-y divide-slate-800 text-xs"></ul>
     </section>
 
-    <!-- TAB 3: VITRINA Y NEVERA (COMPRA CON CARRITO + EFECTIVO/NEQUI + PRECIOS JEFES) -->
+    <!-- TAB 3: VITRINA Y NEVERA -->
     <section id="tab-vitrina" class="hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
         <div>
@@ -123,7 +124,6 @@
         </div>
       </div>
 
-      <!-- Catálogo de la subfase activa (clic agrega, botón rojo '-' resta del carrito) -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h3 id="titulo-subfase-activa" class="text-sm font-bold text-amber-300">Vitrina Grande</h3>
@@ -132,7 +132,6 @@
         <div id="grid-catalogo-subfase" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 text-xs"></div>
       </div>
 
-      <!-- Lista de compra actual (como en habitación) -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -140,15 +139,9 @@
             <p id="carrito-resumen-cant" class="text-xs text-slate-400">0 productos · Total: $0</p>
           </div>
           <div class="flex flex-wrap gap-2 text-xs">
-            <button onclick="limpiarCarritoVitrina()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
-              Vaciar
-            </button>
-            <button onclick="cobrarCarritoVitrina('efectivo')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">
-              Cobrar Efectivo
-            </button>
-            <button onclick="cobrarCarritoVitrina('nequi')" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold">
-              Cobrar Nequi
-            </button>
+            <button onclick="limpiarCarritoVitrina()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Vaciar</button>
+            <button onclick="cobrarCarritoVitrina('efectivo')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Cobrar Efectivo</button>
+            <button onclick="cobrarCarritoVitrina('nequi')" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold">Cobrar Nequi</button>
           </div>
         </div>
 
@@ -195,7 +188,6 @@
         </div>
       </div>
 
-      <!-- Ajustes con nombre + informe mensual -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
         <h3 class="text-sm font-bold text-white">Ajustes / Costos extra con nombre</h3>
         <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
@@ -219,7 +211,6 @@
         <pre id="salida-informe-mensual" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-200 whitespace-pre-wrap">Elige un mes y pulsa "Generar mes".</pre>
       </div>
 
-      <!-- Visor y envío de informes -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-white">Visor y Envío de Informes</h3>
@@ -241,7 +232,7 @@
             <div class="flex gap-2">
               <button onclick="verInformeEnVisor('corte')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Ver corte</button>
               <button onclick="verInformeEnVisor('mes')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Ver mensual</button>
-              <button onclick="actualizarPreviewCorte(); actualizarVisorInformesWA();" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Actualizar</button>
+              <button onclick="sincronizarManualNube()" class="px-2.5 py-1 rounded bg-sky-700 hover:bg-sky-600 text-white">Actualizar</button>
             </div>
           </div>
           <pre id="visor-informe-destino" class="text-slate-200 whitespace-pre-wrap">Cargando informe...</pre>
@@ -330,6 +321,11 @@
     const WA_MODO_KEY = "recepcion_wa_modo_v1";
     const CLAVE_JEFES = "Luna123";
 
+    // Conexión Supabase
+    const SUPABASE_URL = "https://xubxkgxcksdyajsmoupg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_PPJFk6GhkTaGaU5wwxTklQ_kjG-XybH";
+    const SUPABASE_ROW_ID = "medialuna_principal";
+
     const CATALOGO_BASE = {
       pequena: [
         { id: "peq_gotero_anal", nombre: "Gotero anal", precio: 8000 },
@@ -394,7 +390,7 @@
     let turnoActual = "Mercedes";
     let ajustesExtra = [];
     let cortesPendientes = [];
-    let carritoVitrina = []; // [{ sec, id, nombre, precio, cant }]
+    let carritoVitrina = [];
 
     window.estado = {
       habitaciones: Array.from({ length: 28 }, (_, i) => ({
@@ -415,31 +411,109 @@
       divisiones: { efectivo: 0, nequi: 0 }
     };
 
+    function setSyncEtiqueta(texto, colorClass) {
+      const el = document.getElementById("lbl-sync-estado");
+      if (!el) return;
+      el.textContent = texto;
+      el.className = `${colorClass} font-semibold`;
+    }
+
+    function aplicarEstadoRemoto(rowEstado, rowAjustes) {
+      if (rowEstado && Array.isArray(rowEstado.habitaciones)) {
+        window.estado = {
+          ...window.estado,
+          ...rowEstado,
+          tarifas: { ...window.estado.tarifas, ...(rowEstado.tarifas || {}) },
+          precioLavanderia: Number(rowEstado.precioLavanderia || 2000),
+          catalogo: {
+            pequena: rowEstado.catalogo?.pequena?.length ? rowEstado.catalogo.pequena : JSON.parse(JSON.stringify(CATALOGO_BASE.pequena)),
+            grande: rowEstado.catalogo?.grande?.length ? rowEstado.catalogo.grande : JSON.parse(JSON.stringify(CATALOGO_BASE.grande)),
+            nevera: rowEstado.catalogo?.nevera?.length ? rowEstado.catalogo.nevera : JSON.parse(JSON.stringify(CATALOGO_BASE.nevera))
+          },
+          vitrina: { ...window.estado.vitrina, ...(rowEstado.vitrina || {}) },
+          vitrinaPorMetodo: {
+            efectivo: Number(rowEstado.vitrinaPorMetodo?.efectivo || 0),
+            nequi: Number(rowEstado.vitrinaPorMetodo?.nequi || 0)
+          },
+          comprasVitrina: Array.isArray(rowEstado.comprasVitrina) ? rowEstado.comprasVitrina : [],
+          divisiones: {
+            efectivo: Number(rowEstado.divisiones?.efectivo || 0),
+            nequi: Number(rowEstado.divisiones?.nequi || 0)
+          }
+        };
+        localStorage.setItem(APP_STATE_KEY, JSON.stringify(window.estado));
+      }
+      if (Array.isArray(rowAjustes)) {
+        ajustesExtra = rowAjustes;
+        localStorage.setItem("recepcion_ajustes_extra_v1", JSON.stringify(ajustesExtra));
+      }
+    }
+
+    async function subirEstadoSupabase() {
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/recepcion_estado?id=eq.${SUPABASE_ROW_ID}`,
+          {
+            method: "PATCH",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal"
+            },
+            body: JSON.stringify({
+              estado: window.estado,
+              ajustes: ajustesExtra,
+              actualizado_por: turnoActual,
+              updated_at: new Date().toISOString()
+            })
+          }
+        );
+        setSyncEtiqueta(res.ok ? "Nube OK" : `Error ${res.status}`, res.ok ? "text-emerald-300" : "text-rose-400");
+      } catch (_) {
+        setSyncEtiqueta("Sin red", "text-amber-300");
+      }
+    }
+
+    async function descargarEstadoSupabase() {
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/recepcion_estado?id=eq.${SUPABASE_ROW_ID}&select=estado,ajustes`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        );
+        if (!res.ok) {
+          setSyncEtiqueta(`Error ${res.status}`, "text-rose-400");
+          return false;
+        }
+        const rows = await res.json();
+        const row = rows?.[0];
+        if (row) {
+          aplicarEstadoRemoto(row.estado, row.ajustes);
+        }
+        setSyncEtiqueta("Nube OK", "text-emerald-300");
+        return true;
+      } catch (_) {
+        setSyncEtiqueta("Sin red", "text-amber-300");
+        return false;
+      }
+    }
+
+    window.sincronizarManualNube = async () => {
+      setSyncEtiqueta("Sincronizando...", "text-sky-300");
+      await descargarEstadoSupabase();
+      window.renderHabitaciones();
+    };
+
     function cargarEstadoBase() {
       try {
         const raw = JSON.parse(localStorage.getItem(APP_STATE_KEY));
         if (raw && Array.isArray(raw.habitaciones)) {
-          window.estado = {
-            ...window.estado,
-            ...raw,
-            tarifas: { ...window.estado.tarifas, ...(raw.tarifas || {}) },
-            precioLavanderia: Number(raw.precioLavanderia || 2000),
-            catalogo: {
-              pequena: raw.catalogo?.pequena?.length ? raw.catalogo.pequena : JSON.parse(JSON.stringify(CATALOGO_BASE.pequena)),
-              grande: raw.catalogo?.grande?.length ? raw.catalogo.grande : JSON.parse(JSON.stringify(CATALOGO_BASE.grande)),
-              nevera: raw.catalogo?.nevera?.length ? raw.catalogo.nevera : JSON.parse(JSON.stringify(CATALOGO_BASE.nevera))
-            },
-            vitrina: { ...window.estado.vitrina, ...(raw.vitrina || {}) },
-            vitrinaPorMetodo: {
-              efectivo: Number(raw.vitrinaPorMetodo?.efectivo || 0),
-              nequi: Number(raw.vitrinaPorMetodo?.nequi || 0)
-            },
-            comprasVitrina: Array.isArray(raw.comprasVitrina) ? raw.comprasVitrina : [],
-            divisiones: {
-              efectivo: Number(raw.divisiones?.efectivo || 0),
-              nequi: Number(raw.divisiones?.nequi || 0)
-            }
-          };
+          aplicarEstadoRemoto(raw, null);
         }
         const aj = JSON.parse(localStorage.getItem("recepcion_ajustes_extra_v1"));
         if (Array.isArray(aj)) ajustesExtra = aj;
@@ -449,6 +523,7 @@
     function guardarEstadoBase() {
       localStorage.setItem(APP_STATE_KEY, JSON.stringify(window.estado));
       localStorage.setItem("recepcion_ajustes_extra_v1", JSON.stringify(ajustesExtra));
+      subirEstadoSupabase();
     }
 
     function abrirPantallaEntrada() {
@@ -466,22 +541,24 @@
 
     window.togglePanelJefes = () => document.getElementById("panel-jefes-entrada")?.classList.toggle("hidden");
 
-    window.entrarTurno = (nombre) => {
+    window.entrarTurno = async (nombre) => {
       esJefes = false;
       turnoActual = nombre;
       document.getElementById("lbl-turno-header").textContent = nombre;
       document.getElementById("lbl-admin-header").textContent = "Turno";
       mostrarAppPrincipal();
+      await descargarEstadoSupabase();
       window.renderHabitaciones();
     };
 
-    window.entrarJefes = () => {
+    window.entrarJefes = async () => {
       const clave = (document.getElementById("entrada-clave-jefes")?.value || "").trim();
       if (clave === CLAVE_JEFES) {
         esJefes = true;
         document.getElementById("lbl-admin-header").textContent = "Jefes";
         document.getElementById("entrada-error-jefes")?.classList.add("hidden");
         mostrarAppPrincipal();
+        await descargarEstadoSupabase();
         window.renderHabitaciones();
       } else {
         document.getElementById("entrada-error-jefes")?.classList.remove("hidden");
@@ -1094,6 +1171,7 @@
     window.cambiarSubfaseVitrina("grande");
     window.renderHabitaciones();
     abrirPantallaEntrada();
+    descargarEstadoSupabase().then(() => window.renderHabitaciones());
   </script>
 </body>
 </html>
