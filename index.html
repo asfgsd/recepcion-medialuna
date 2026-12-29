@@ -191,38 +191,16 @@
         </div>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-white">Ajustes / Costos extra con nombre</h3>
-          <button onclick="reiniciarTodoInformeYDinero()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold shadow">
-            Reiniciar
-          </button>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
-          <input id="ajuste-nombre" type="text" placeholder="Nombre (ej. Recargo aseo / Descuento)" class="md:col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-          <input id="ajuste-monto" type="number" step="500" placeholder="Monto (+ o -)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-          <select id="ajuste-metodo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
-            <option value="efectivo">Efectivo</option>
-            <option value="nequi">Nequi</option>
-          </select>
-          <button onclick="agregarAjusteConNombre()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Agregar ajuste</button>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
-          <div class="flex items-center gap-2">
-            <label for="mes-informe" class="text-slate-300">Informe mensual:</label>
-            <input id="mes-informe" type="month" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-            <button onclick="generarInformeMensual(); actualizarVisorInformesWA();" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold">Generar mes</button>
-          </div>
-          <button onclick="copiarInformeMensual()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Copiar informe</button>
-        </div>
-        <pre id="salida-informe-mensual" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-200 whitespace-pre-wrap">Elige un mes y pulsa "Generar mes".</pre>
-      </div>
-
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-white">Visor y Envío de Informes</h3>
+          <div>
+            <h3 class="text-sm font-bold text-white">Visor y Envío de Informes</h3>
+            <p class="text-xs text-slate-400">Ajustes y reportes mensuales se gestionan en <button onclick="abrirMenuJefes('informes')" class="text-indigo-300 underline font-semibold">Menú Jefes → Informes/Extras</button>.</p>
+          </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button onclick="reiniciarTodoInformeYDinero()" class="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow">
+              Reiniciar
+            </button>
             <select id="sel-destino-wa" onchange="toggleDestinoWA(); actualizarVisorInformesWA();" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
               <option value="fijo" selected>Fijo (3183660720)</option>
               <option value="celular">Otro número / celular</option>
@@ -278,7 +256,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
         <div>
           <h3 class="text-base font-bold text-indigo-300">Menú Jefes — Control Operativo</h3>
-          <p class="text-xs text-slate-400">Stacks y pedidos de vitrina · Precios vitrina/lavandería · Tarifas habitaciones</p>
+          <p class="text-xs text-slate-400">Stacks y pedidos de vitrina · Precios vitrina/lavandería · Tarifas habitaciones · Informes/Extras</p>
         </div>
         <button onclick="cerrarMenuJefes()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Cerrar</button>
       </div>
@@ -295,6 +273,7 @@
           <button id="jtab-btn-stacks" onclick="cambiarTabJefes('stacks')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">Stacks y Pedido (Vitrina)</button>
           <button id="jtab-btn-precios" onclick="cambiarTabJefes('precios')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Precios Vitrina / Lavandería</button>
           <button id="jtab-btn-tarifas" onclick="cambiarTabJefes('tarifas')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Tarifas Habitaciones</button>
+          <button id="jtab-btn-informes" onclick="cambiarTabJefes('informes')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Informes/Extras</button>
         </div>
 
         <div id="jtab-stacks" class="space-y-3">
@@ -324,6 +303,31 @@
             <input id="tarifa-sencilla" type="number" step="1000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
             <label class="block text-slate-300">Rato ($)</label>
             <input id="tarifa-rato" type="number" step="1000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+        </div>
+
+        <div id="jtab-informes" class="hidden space-y-3">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+            <h4 class="text-sm font-bold text-white">Ajustes / Costos extra con nombre</h4>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
+              <input id="ajuste-nombre" type="text" placeholder="Nombre (ej. Recargo aseo / Descuento)" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+              <input id="ajuste-monto" type="number" step="500" placeholder="Monto (+ o -)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+              <select id="ajuste-metodo" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                <option value="efectivo">Efectivo</option>
+                <option value="nequi">Nequi</option>
+              </select>
+              <button onclick="agregarAjusteConNombre()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Agregar ajuste</button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
+              <div class="flex items-center gap-2">
+                <label for="mes-informe" class="text-slate-300">Informe mensual:</label>
+                <input id="mes-informe" type="month" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                <button onclick="generarInformeMensual(); actualizarVisorInformesWA();" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold">Generar mes</button>
+              </div>
+              <button onclick="copiarInformeMensual()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Copiar informe</button>
+            </div>
+            <pre id="salida-informe-mensual" class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-slate-200 whitespace-pre-wrap">Elige un mes y pulsa "Generar mes".</pre>
           </div>
         </div>
       </div>
@@ -630,7 +634,7 @@
 
     // Menú Jefes unificado
     window.abrirMenuJefes = (tabInicial = "stacks") => {
-      tabJefesActiva = ["stacks", "precios", "tarifas"].includes(tabInicial) ? tabInicial : "stacks";
+      tabJefesActiva = ["stacks", "precios", "tarifas", "informes"].includes(tabInicial) ? tabInicial : "stacks";
       document.getElementById("jefes-menu-clave-input").value = "";
       document.getElementById("jefes-menu-error-clave").classList.add("hidden");
       document.getElementById("modal-menu-jefes").classList.remove("hidden");
@@ -672,7 +676,7 @@
 
     window.cambiarTabJefes = (tab) => {
       tabJefesActiva = tab;
-      ["stacks", "precios", "tarifas"].forEach((t) => {
+      ["stacks", "precios", "tarifas", "informes"].forEach((t) => {
         document.getElementById("jtab-" + t)?.classList.toggle("hidden", t !== tab);
         const btn = document.getElementById("jtab-btn-" + t);
         if (btn) {
@@ -857,7 +861,8 @@
 
       guardarEstadoBase();
       window.renderHabitaciones();
-      document.getElementById("salida-informe-mensual").textContent = 'Elige un mes y pulsa "Generar mes".';
+      const salidaMes = document.getElementById("salida-informe-mensual");
+      if (salidaMes) salidaMes.textContent = 'Elige un mes y pulsa "Generar mes".';
     };
 
     // Resumen
@@ -1268,8 +1273,8 @@
 
     window.generarInformeMensual = (mesForzado) => {
       const input = document.getElementById("mes-informe");
-      const mes = mesForzado || input.value || mesActualClave();
-      input.value = mes;
+      const mes = mesForzado || input?.value || mesActualClave();
+      if (input) input.value = mes;
       const r = window.calcularResumen();
       const encabezado = [
         `*INFORME MENSUAL (${mes})*`,
@@ -1278,11 +1283,12 @@
         `Total neto: *$${r.totalGeneral.toLocaleString("es-CO")}*`
       ].join("\n");
       const texto = construirTextoConAjustes(encabezado, mes);
-      document.getElementById("salida-informe-mensual").textContent = texto;
+      const salida = document.getElementById("salida-informe-mensual");
+      if (salida) salida.textContent = texto;
       return texto;
     };
 
-    window.copiarInformeMensual = () => navigator.clipboard?.writeText(document.getElementById("salida-informe-mensual").textContent || "");
+    window.copiarInformeMensual = () => navigator.clipboard?.writeText(document.getElementById("salida-informe-mensual")?.textContent || "");
 
     window.actualizarPreviewCorte = () => {
       const el = document.getElementById("preview-corte-turno");
