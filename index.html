@@ -234,11 +234,12 @@
   <div id="modal-checkin" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 space-y-3 text-sm">
       <h3 class="text-base font-bold text-white" id="checkin-titulo">Check-in Habitación</h3>
+      <p id="checkin-abono-info" class="hidden text-xs text-fuchsia-300 bg-purple-950/60 border border-fuchsia-500/40 rounded-lg px-3 py-2"></p>
       <div class="space-y-2 text-xs">
         <label class="block text-slate-300">Tipo de cobro</label>
         <select id="checkin-tipo" onchange="sincronizarMontoCheckin()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"></select>
-        <label class="block text-slate-300">Valor a cobrar ($)</label>
-        <input id="checkin-monto" type="number" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <label class="block text-slate-300">Saldo a cobrar ($)</label>
+        <input id="checkin-monto" type="number" min="0" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
         <label class="block text-slate-300">Método de pago</label>
         <select id="checkin-metodo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
           <option value="efectivo">Efectivo</option>
@@ -437,6 +438,7 @@
     };
 
     let habCheckinActual = null;
+    let reservaCheckinActual = null;
     let tipoInformeActivoWA = "corte";
     let subfaseVitrinaActiva = "grande";
     let tabJefesActiva = "stacks";
@@ -761,13 +763,17 @@
     };
 
     // Lógica de reservaciones: 4h pre-aviso morado + bloqueo a 1h
-    function obtenerReservaActivaHab(num, ahoraMs = Date.now()) {
+    function obtenerReservaPendienteHab(num) {
       const lista = (window.estado.reservas || [])
-        .filter(r => Number(r.hab) === Number(num) && !r.completada && !r.cancelada && r.llegadaMs)
-        .sort((a, b) => Number(a.llegadaMs) - Number(b.llegadaMs));
-      if (!lista.length) return null;
+        .filter(r => Number(r.hab) === Number(num) && !r.completada && !r.cancelada)
+        .sort((a, b) => Number(a.llegadaMs || 0) - Number(b.llegadaMs || 0));
+      return lista[0] || null;
+    }
 
-      const r = lista[0];
+    function obtenerReservaActivaHab(num, ahoraMs = Date.now()) {
+      const r = obtenerReservaPendienteHab(num);
+      if (!r || !r.llegadaMs) return null;
+
       const diffMs = Number(r.llegadaMs) - ahoraMs;
       const cuatroHorasMs = 4 * 60 * 60 * 1000;
       const unaHoraMs = 60 * 60 * 1000;
@@ -829,9 +835,7 @@
     window.completarReservaHab = (id) => {
       const r = (window.estado.reservas || []).find(x => x.id === id);
       if (!r) return;
-      r.completada = true;
-      guardarEstadoBase();
-      abrirModalCheckin(Number(r.hab));
+      abrirModalCheckin(Number(r.hab), r.id);
     };
 
     window.cancelarReservaHab = (id) => {
@@ -1051,46 +1055,73 @@
       sincronizarMontoCheckin();
     }
 
-    function abrirModalCheckin(num) {
+    function abrirModalCheckin(num, reservaIdForzada = null) {
+      const reserva = reservaIdForzada
+        ? (window.estado.reservas || []).find(r => r.id === reservaIdForzada && !r.cancelada && !r.completada)
+        : obtenerReservaPendienteHab(num);
+
       const infoRes = obtenerReservaActivaHab(num);
-      if (infoRes?.bloqueada) {
+      if (!reserva && infoRes?.bloqueada) {
         alert(`Habitación ${String(num).padStart(2, "0")} BLOQUEADA por reservación de ${infoRes.reserva.cliente} (${infoRes.reserva.horaTxt}). Completa o cancela la reserva en Reservaciones.`);
         return;
       }
+
       const h = window.estado.habitaciones.find(x => x.num === num);
       if (!h) return;
+
       habCheckinActual = num;
+      reservaCheckinActual = reserva || null;
+
       document.getElementById("checkin-titulo").textContent = `Check-in Habitación ${String(num).padStart(2, "0")}`;
+      const infoAbono = document.getElementById("checkin-abono-info");
+      if (reserva) {
+        infoAbono.textContent = `Reserva de ${reserva.cliente} · Abono ya registrado: $${Number(reserva.abono || 0).toLocaleString("es-CO")} (${reserva.metodo}). Se descontará al cobrar.`;
+        infoAbono.classList.remove("hidden");
+      } else {
+        infoAbono.classList.add("hidden");
+      }
+
       poblarSelectTarifasCheckin(num % 2 === 0 ? "sencilla" : "bano");
-      document.getElementById("checkin-metodo").value = "efectivo";
+      document.getElementById("checkin-metodo").value = reserva?.metodo === "nequi" ? "nequi" : "efectivo";
       document.getElementById("modal-checkin").classList.remove("hidden");
     }
 
     function cerrarModalCheckin() {
       habCheckinActual = null;
+      reservaCheckinActual = null;
       document.getElementById("modal-checkin").classList.add("hidden");
     }
 
     function sincronizarMontoCheckin() {
       const sel = document.getElementById("checkin-tipo");
       const opt = sel.options[sel.selectedIndex];
-      document.getElementById("checkin-monto").value = opt?.dataset?.monto || window.estado.tarifas.sencilla;
+      const base = Number(opt?.dataset?.monto || window.estado.tarifas.sencilla);
+      const abono = reservaCheckinActual ? Number(reservaCheckinActual.abono || 0) : 0;
+      document.getElementById("checkin-monto").value = Math.max(0, base - abono);
     }
 
     function confirmarCheckinYCobrar() {
       if (!habCheckinActual) return;
       const h = window.estado.habitaciones.find(x => x.num === habCheckinActual);
       const tipo = document.getElementById("checkin-tipo").value;
-      const monto = Number(document.getElementById("checkin-monto").value || 0);
+      const saldoCobrado = Math.max(0, Number(document.getElementById("checkin-monto").value || 0));
       const metodo = document.getElementById("checkin-metodo").value === "nequi" ? "nequi" : "efectivo";
-      if (!h || monto <= 0) return;
+      if (!h) return;
+
+      const abonoPrevio = reservaCheckinActual ? Number(reservaCheckinActual.abono || 0) : 0;
+      if (reservaCheckinActual) {
+        const metodoAbono = reservaCheckinActual.metodo === "nequi" ? "nequi" : "efectivo";
+        // Evita doble conteo: el abono ya se había sumado a divisiones al guardar la reserva
+        window.estado.divisiones[metodoAbono] = Math.max(0, Number(window.estado.divisiones[metodoAbono] || 0) - abonoPrevio);
+        reservaCheckinActual.completada = true;
+      }
 
       h.ocupada = true;
       h.limpieza = false;
       h.modalidad = tipo;
-      h.cobro = monto;
+      h.cobro = saldoCobrado + abonoPrevio;
       h.metodo = metodo;
-      window.estado.divisiones[metodo] += monto;
+      window.estado.divisiones[metodo] = Number(window.estado.divisiones[metodo] || 0) + saldoCobrado + abonoPrevio;
 
       cerrarModalCheckin();
       guardarEstadoBase();
@@ -1679,3 +1710,4 @@
   </script>
 </body>
 </html>
+
