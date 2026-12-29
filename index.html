@@ -50,6 +50,7 @@
         <button id="tab-btn-vitrina" onclick="cambiarTab('vitrina')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Vitrina / Nevera</button>
         <button id="tab-btn-lavanderia" onclick="cambiarTab('lavanderia')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Lavandería</button>
         <button id="tab-btn-cierre" onclick="cambiarTab('cierre')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Cierre y Reportes</button>
+        <button id="btn-menu-jefes" onclick="abrirMenuJefes('stacks')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Menú Jefes</button>
         <button onclick="abrirPantallaEntrada()" class="px-3 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-200">Cambiar turno</button>
       </div>
     </header>
@@ -77,7 +78,7 @@
           <span id="lbl-tarifas-activas" class="text-slate-300 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg">
             Baño $50.000 · Sencilla $30.000 · Rato $20.000
           </span>
-          <button onclick="intentarAbrirTarifasJefes()" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-semibold">
+          <button onclick="abrirMenuJefes('tarifas')" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-semibold">
             Cambiar valor (Jefes)
           </button>
         </div>
@@ -107,6 +108,7 @@
         <div>
           <h2 class="text-base font-bold text-white">Vitrina y Nevera</h2>
           <p class="text-xs text-slate-400" id="resumen-vitrina">Total Vitrina y Nevera: $0 · Efectivo: $0 · Nequi: $0</p>
+          <p class="text-xs text-amber-300 mt-0.5" id="resumen-pedido-vitrina">Pedido pendiente: 0 unidades</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -119,8 +121,8 @@
           <button id="btn-subfase-nevera" onclick="cambiarSubfaseVitrina('nevera')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
             Nevera <span id="sub-nevera" class="ml-1 font-mono">$0</span>
           </button>
-          <button onclick="intentarAbrirPreciosJefes()" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-semibold">
-            Precios Vitrina / Lavandería (Jefes)
+          <button onclick="abrirMenuJefes('stacks')" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-semibold">
+            Stacks / Pedido / Precios (Jefes)
           </button>
         </div>
       </div>
@@ -159,7 +161,7 @@
     <section id="tab-lavanderia" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="titulo-lavanderia" class="text-base font-bold text-white">Lavandería (base $2.000/prenda)</h2>
-        <button onclick="intentarAbrirPreciosJefes()" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-xs text-white font-semibold">
+        <button onclick="abrirMenuJefes('precios')" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-xs text-white font-semibold">
           Cambiar precio lavandería (Jefes)
         </button>
       </div>
@@ -190,7 +192,12 @@
       </div>
 
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
-        <h3 class="text-sm font-bold text-white">Ajustes / Costos extra con nombre</h3>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-white">Ajustes / Costos extra con nombre</h3>
+          <button onclick="reiniciarTodoInformeYDinero()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold shadow">
+            Reiniciar
+          </button>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
           <input id="ajuste-nombre" type="text" placeholder="Nombre (ej. Recargo aseo / Descuento)" class="md:col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
           <input id="ajuste-monto" type="number" step="500" placeholder="Monto (+ o -)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
@@ -265,52 +272,68 @@
     </div>
   </div>
 
-  <!-- Modal Jefes: Tarifas Habitaciones -->
-  <div id="modal-jefes-tarifas" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 space-y-3 text-sm">
-      <h3 class="text-base font-bold text-white">Cambiar Valores de Habitación (Jefes)</h3>
-      <div id="paso-clave-tarifas" class="space-y-2 text-xs">
-        <input id="tarifas-clave-input" type="password" placeholder="Clave de Jefes" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <p id="tarifas-error-clave" class="hidden text-red-400">Clave incorrecta.</p>
-        <button onclick="validarClaveParaTarifas()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Desbloquear tarifas</button>
-      </div>
-      <div id="paso-editar-tarifas" class="hidden space-y-2 text-xs">
-        <label class="block text-slate-300">Amanecida con baño ($)</label>
-        <input id="tarifa-bano" type="number" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <label class="block text-slate-300">Amanecida sencilla ($)</label>
-        <input id="tarifa-sencilla" type="number" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <label class="block text-slate-300">Rato ($)</label>
-        <input id="tarifa-rato" type="number" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <button onclick="guardarTarifasJefes()" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Guardar valores</button>
-      </div>
-      <div class="flex justify-end">
-        <button onclick="cerrarModalTarifasJefes()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">Cerrar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Jefes: Precios Vitrina / Nevera y Lavandería -->
-  <div id="modal-jefes-precios" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[88vh] flex flex-col p-5 space-y-3 text-sm">
-      <h3 class="text-base font-bold text-white">Precios Vitrina / Nevera y Lavandería (Jefes)</h3>
-
-      <div id="paso-clave-precios" class="space-y-2 text-xs">
-        <input id="precios-clave-input" type="password" placeholder="Clave de Jefes" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <p id="precios-error-clave" class="hidden text-red-400">Clave incorrecta.</p>
-        <button onclick="validarClaveParaPrecios()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Desbloquear precios</button>
-      </div>
-
-      <div id="paso-editar-precios" class="hidden space-y-3 overflow-y-auto pr-1 text-xs">
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
-          <label class="text-cyan-300 font-semibold">Valor lavandería por prenda ($)</label>
-          <input id="precio-lavanderia-input" type="number" step="100" class="w-36 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
+  <!-- MENÚ EXTRA JEFES (Stacks/Pedido, Precios Vitrina/Lavandería y Tarifas Habitaciones) -->
+  <div id="modal-menu-jefes" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-indigo-600/60 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col p-5 space-y-4 text-sm shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-indigo-300">Menú Jefes — Control Operativo</h3>
+          <p class="text-xs text-slate-400">Stacks y pedidos de vitrina · Precios vitrina/lavandería · Tarifas habitaciones</p>
         </div>
-        <div id="lista-editar-catalogo" class="space-y-3"></div>
+        <button onclick="cerrarMenuJefes()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Cerrar</button>
       </div>
 
-      <div class="flex justify-between gap-2 pt-2 border-t border-slate-800">
-        <button onclick="cerrarModalPreciosJefes()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">Cerrar</button>
-        <button id="btn-guardar-precios-jefes" onclick="guardarPreciosJefes()" class="hidden px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Guardar precios</button>
+      <div id="jefes-gate" class="space-y-2 text-xs max-w-sm">
+        <label class="block text-slate-300">Ingresa la clave de Jefes para desbloquear este menú:</label>
+        <input id="jefes-menu-clave-input" type="password" placeholder="Clave de Jefes" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <p id="jefes-menu-error-clave" class="hidden text-red-400">Clave incorrecta.</p>
+        <button onclick="validarClaveMenuJefes()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Desbloquear Menú Jefes</button>
+      </div>
+
+      <div id="jefes-contenido" class="hidden flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
+        <div class="flex flex-wrap gap-2">
+          <button id="jtab-btn-stacks" onclick="cambiarTabJefes('stacks')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">Stacks y Pedido (Vitrina)</button>
+          <button id="jtab-btn-precios" onclick="cambiarTabJefes('precios')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Precios Vitrina / Lavandería</button>
+          <button id="jtab-btn-tarifas" onclick="cambiarTabJefes('tarifas')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Tarifas Habitaciones</button>
+        </div>
+
+        <!-- Subpestaña 1: Stacks y Pedido -->
+        <div id="jtab-stacks" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div id="resumen-stacks-jefes" class="text-amber-300 font-semibold">Calculando pedido...</div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="rellenarStacksAlObjetivo()" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-semibold">Rellenar todo a Meta</button>
+              <button onclick="copiarPedidoVitrina()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-semibold">Copiar pedido</button>
+            </div>
+          </div>
+          <div id="lista-stacks-jefes" class="space-y-3"></div>
+        </div>
+
+        <!-- Subpestaña 2: Precios Vitrina / Lavandería -->
+        <div id="jtab-precios" class="hidden space-y-3">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <label class="text-cyan-300 font-semibold">Valor lavandería por prenda ($)</label>
+            <input id="precio-lavanderia-input" type="number" step="100" class="w-36 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
+          </div>
+          <div id="lista-editar-catalogo" class="space-y-3"></div>
+        </div>
+
+        <!-- Subpestaña 3: Tarifas Habitaciones -->
+        <div id="jtab-tarifas" class="hidden space-y-3 max-w-md">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5">
+            <label class="block text-slate-300">Amanecida con baño ($)</label>
+            <input id="tarifa-bano" type="number" step="1000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <label class="block text-slate-300">Amanecida sencilla ($)</label>
+            <input id="tarifa-sencilla" type="number" step="1000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <label class="block text-slate-300">Rato ($)</label>
+            <input id="tarifa-rato" type="number" step="1000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+        <button onclick="cerrarMenuJefes()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">Cancelar</button>
+        <button id="btn-guardar-menu-jefes" onclick="guardarTodoMenuJefes()" class="hidden px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Guardar cambios en nube</button>
       </div>
     </div>
   </div>
@@ -323,10 +346,9 @@
     const CLAVE_JEFES = "Luna123";
 
     // Conexión Supabase
-const SUPABASE_URL = "https://xubxkgxcksdyajsmoupg.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1YnhrZ3hja3NkeWFqc21vdXBnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MDM5NzksImV4cCI6MjExNDA3OTk3OX0.rJ0F_SQ3uYgCNKoLK_-4OAyoymu_OFPOX1dp0WCT8-s";
-const SUPABASE_ROW_ID = "medialuna_principal";
-
+    const SUPABASE_URL = "https://xubxkgxcksdyajsmoupg.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1YnhrZ3hja3NkeWFqc21vdXBnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MDM5NzksImV4cCI6MjExNDA3OTk3OX0.rJ0F_SQ3uYgCNKoLK_-4OAyoymu_OFPOX1dp0WCT8-s";
+    const SUPABASE_ROW_ID = "medialuna_principal";
 
     const sbClient = window.supabase
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -334,64 +356,65 @@ const SUPABASE_ROW_ID = "medialuna_principal";
 
     const CATALOGO_BASE = {
       pequena: [
-        { id: "peq_gotero_anal", nombre: "Gotero anal", precio: 8000 },
-        { id: "peq_bolas_2_sex", nombre: "Bolas *2 sex", precio: 15000 },
-        { id: "peq_capsula_mero_macho", nombre: "Cápsula mero macho", precio: 5000 },
-        { id: "peq_crema_retardante", nombre: "Creme retardante", precio: 10000 },
-        { id: "peq_estrechante_5g_feromona", nombre: "Estrechante 5G + feromona Alway", precio: 10000 },
-        { id: "peq_estrechante_spray_euforia", nombre: "Estrechante spray euforia", precio: 20000 },
-        { id: "peq_funda_pene_vibradora", nombre: "Funda pene vibradora", precio: 20000 },
-        { id: "peq_multiorgasmo_frio_5g", nombre: "Multiorgasmo frío 5G", precio: 10000 },
-        { id: "peq_retardante_crema_neon", nombre: "Retardante crema neon", precio: 12000 },
-        { id: "peq_retardante_espray", nombre: "Retardante espray", precio: 12000 },
-        { id: "peq_vibrador_punto_g", nombre: "Vibrador punto G", precio: 20000 }
+        { id: "peq_gotero_anal", nombre: "Gotero anal", precio: 8000, stock: 10, minimo: 3, objetivo: 10 },
+        { id: "peq_bolas_2_sex", nombre: "Bolas *2 sex", precio: 15000, stock: 10, minimo: 3, objetivo: 10 },
+        { id: "peq_capsula_mero_macho", nombre: "Cápsula mero macho", precio: 5000, stock: 10, minimo: 3, objetivo: 10 },
+        { id: "peq_crema_retardante", nombre: "Creme retardante", precio: 10000, stock: 10, minimo: 3, objetivo: 10 },
+        { id: "peq_estrechante_5g_feromona", nombre: "Estrechante 5G + feromona Alway", precio: 10000, stock: 10, minimo: 3, objetivo: 10 },
+        { id: "peq_estrechante_spray_euforia", nombre: "Estrechante spray euforia", precio: 20000, stock: 10, minimo: 3, objetivo: 10 },
+        { id: "peq_funda_pene_vibradora", nombre: "Funda pene vibradora", precio: 20000, stock: 10, minimo: 3, objetivo: 10 },
+        { id: "peq_multiorgasmo_frio_5g", nombre: "Multiorgasmo frío 5G", precio: 10000, stock: 10, minimo: 3, objetivo: 10 },
+        { id: "peq_retardante_crema_neon", nombre: "Retardante crema neon", precio: 12000, stock: 10, minimo: 3, objetivo: 10 },
+        { id: "peq_retardante_espray", nombre: "Retardante espray", precio: 12000, stock: 10, minimo: 3, objetivo: 10 },
+        { id: "peq_vibrador_punto_g", nombre: "Vibrador punto G", precio: 20000, stock: 10, minimo: 3, objetivo: 10 }
       ],
       grande: [
-        { id: "gra_boliqueso", nombre: "Boliqueso", precio: 2700 },
-        { id: "gra_bombombum", nombre: "Bombombum", precio: 1100 },
-        { id: "gra_cepillo_dientes", nombre: "Cepillo de dientes", precio: 3200 },
-        { id: "gra_chicles_halls", nombre: "Chicles / Halls", precio: 400 },
-        { id: "gra_choclitos", nombre: "Choclitos", precio: 2700 },
-        { id: "gra_chocolatina", nombre: "Chocolatina", precio: 1300 },
-        { id: "gra_chocorramo", nombre: "Chocorramo", precio: 3200 },
-        { id: "gra_chokis", nombre: "Chokis", precio: 2200 },
-        { id: "gra_crema_peinar", nombre: "Crema de peinar", precio: 1900 },
-        { id: "gra_crema_dental", nombre: "Crema dental", precio: 3200 },
-        { id: "gra_desodorante", nombre: "Desodorante", precio: 1900 },
-        { id: "gra_detodito", nombre: "Detodito", precio: 3700 },
-        { id: "gra_doritos", nombre: "Doritos", precio: 2700 },
-        { id: "gra_festival", nombre: "Festival", precio: 2200 },
-        { id: "gra_gel", nombre: "Gel", precio: 1700 },
-        { id: "gra_ibuprofeno", nombre: "Ibuprofeno", precio: 900 },
-        { id: "gra_lechera", nombre: "Lechera", precio: 1700 },
-        { id: "gra_limoncita", nombre: "Limoncita", precio: 1200 },
-        { id: "gra_maquina_afeitar", nombre: "Máquina de afeitar", precio: 3200 },
-        { id: "gra_margaritas", nombre: "Margaritas", precio: 3700 },
-        { id: "gra_panitos", nombre: "Pañitos", precio: 1000 },
-        { id: "gra_peinetas", nombre: "Peinetas", precio: 1200 },
-        { id: "gra_peinillas", nombre: "Peinillas", precio: 900 },
-        { id: "gra_preservativos", nombre: "Preservativos", precio: 3000 },
-        { id: "gra_protectores_3000", nombre: "Protectores (3.000)", precio: 3000 },
-        { id: "gra_protectores_1500", nombre: "Protectores (1.500)", precio: 1500 },
-        { id: "gra_salchichas", nombre: "Salchichas", precio: 300 },
-        { id: "gra_shampoo", nombre: "Shampoo", precio: 7000 },
-        { id: "gra_speed_max", nombre: "Speed Max", precio: 1900 },
-        { id: "gra_toallas", nombre: "Toallas", precio: 800 }
+        { id: "gra_boliqueso", nombre: "Boliqueso", precio: 2700, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_bombombum", nombre: "Bombombum", precio: 1100, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_cepillo_dientes", nombre: "Cepillo de dientes", precio: 3200, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_chicles_halls", nombre: "Chicles / Halls", precio: 400, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_choclitos", nombre: "Choclitos", precio: 2700, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_chocolatina", nombre: "Chocolatina", precio: 1300, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_chocorramo", nombre: "Chocorramo", precio: 3200, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_chokis", nombre: "Chokis", precio: 2200, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_crema_peinar", nombre: "Crema de peinar", precio: 1900, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_crema_dental", nombre: "Crema dental", precio: 3200, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_desodorante", nombre: "Desodorante", precio: 1900, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_detodito", nombre: "Detodito", precio: 3700, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_doritos", nombre: "Doritos", precio: 2700, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_festival", nombre: "Festival", precio: 2200, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_gel", nombre: "Gel", precio: 1700, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_ibuprofeno", nombre: "Ibuprofeno", precio: 900, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_lechera", nombre: "Lechera", precio: 1700, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_limoncita", nombre: "Limoncita", precio: 1200, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_maquina_afeitar", nombre: "Máquina de afeitar", precio: 3200, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_margaritas", nombre: "Margaritas", precio: 3700, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_panitos", nombre: "Pañitos", precio: 1000, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_peinetas", nombre: "Peinetas", precio: 1200, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_peinillas", nombre: "Peinillas", precio: 900, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_preservativos", nombre: "Preservativos", precio: 3000, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_protectores_3000", nombre: "Protectores (3.000)", precio: 3000, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_protectores_1500", nombre: "Protectores (1.500)", precio: 1500, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_salchichas", nombre: "Salchichas", precio: 300, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_shampoo", nombre: "Shampoo", precio: 7000, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_speed_max", nombre: "Speed Max", precio: 1900, stock: 12, minimo: 4, objetivo: 12 },
+        { id: "gra_toallas", nombre: "Toallas", precio: 800, stock: 12, minimo: 4, objetivo: 12 }
       ],
       nevera: [
-        { id: "nev_agua", nombre: "Agua", precio: 3600 },
-        { id: "nev_aloe", nombre: "Aloe", precio: 2700 },
-        { id: "nev_aspirina", nombre: "Aspirina", precio: 1700 },
-        { id: "nev_cerveza", nombre: "Cerveza", precio: 7000 },
-        { id: "nev_cheesetris", nombre: "Cheesetris", precio: 3700 },
-        { id: "nev_gaseosa", nombre: "Gaseosa", precio: 3700 },
-        { id: "nev_squash", nombre: "Squash", precio: 4500 }
+        { id: "nev_agua", nombre: "Agua", precio: 3600, stock: 15, minimo: 5, objetivo: 15 },
+        { id: "nev_aloe", nombre: "Aloe", precio: 2700, stock: 15, minimo: 5, objetivo: 15 },
+        { id: "nev_aspirina", nombre: "Aspirina", precio: 1700, stock: 15, minimo: 5, objetivo: 15 },
+        { id: "nev_cerveza", nombre: "Cerveza", precio: 7000, stock: 15, minimo: 5, objetivo: 15 },
+        { id: "nev_cheesetris", nombre: "Cheesetris", precio: 3700, stock: 15, minimo: 5, objetivo: 15 },
+        { id: "nev_gaseosa", nombre: "Gaseosa", precio: 3700, stock: 15, minimo: 5, objetivo: 15 },
+        { id: "nev_squash", nombre: "Squash", precio: 4500, stock: 15, minimo: 5, objetivo: 15 }
       ]
     };
 
     let habCheckinActual = null;
     let tipoInformeActivoWA = "corte";
     let subfaseVitrinaActiva = "grande";
+    let tabJefesActiva = "stacks";
     let esJefes = false;
     let turnoActual = "Mercedes";
     let ajustesExtra = [];
@@ -417,6 +440,25 @@ const SUPABASE_ROW_ID = "medialuna_principal";
       divisiones: { efectivo: 0, nequi: 0 }
     };
 
+    function normalizarSeccionCatalogo(sec, lista) {
+      const baseSec = CATALOGO_BASE[sec] || [];
+      const fuente = Array.isArray(lista) && lista.length ? lista : baseSec;
+      return fuente.map((item) => {
+        const base = baseSec.find((b) => b.id === item.id) || {};
+        const objetivo = Number.isFinite(Number(item.objetivo)) ? Math.max(0, Number(item.objetivo)) : (base.objetivo ?? 10);
+        const minimo = Number.isFinite(Number(item.minimo)) ? Math.max(0, Number(item.minimo)) : (base.minimo ?? 3);
+        const stock = Number.isFinite(Number(item.stock)) ? Math.max(0, Number(item.stock)) : (base.stock ?? objetivo);
+        return {
+          id: item.id,
+          nombre: item.nombre || base.nombre || item.id,
+          precio: Number.isFinite(Number(item.precio)) ? Math.max(0, Number(item.precio)) : (base.precio ?? 0),
+          stock,
+          minimo,
+          objetivo
+        };
+      });
+    }
+
     function setSyncEtiqueta(texto, colorClass) {
       const el = document.getElementById("lbl-sync-estado");
       if (!el) return;
@@ -432,9 +474,9 @@ const SUPABASE_ROW_ID = "medialuna_principal";
           tarifas: { ...window.estado.tarifas, ...(rowEstado.tarifas || {}) },
           precioLavanderia: Number(rowEstado.precioLavanderia || 2000),
           catalogo: {
-            pequena: rowEstado.catalogo?.pequena?.length ? rowEstado.catalogo.pequena : JSON.parse(JSON.stringify(CATALOGO_BASE.pequena)),
-            grande: rowEstado.catalogo?.grande?.length ? rowEstado.catalogo.grande : JSON.parse(JSON.stringify(CATALOGO_BASE.grande)),
-            nevera: rowEstado.catalogo?.nevera?.length ? rowEstado.catalogo.nevera : JSON.parse(JSON.stringify(CATALOGO_BASE.nevera))
+            pequena: normalizarSeccionCatalogo("pequena", rowEstado.catalogo?.pequena),
+            grande: normalizarSeccionCatalogo("grande", rowEstado.catalogo?.grande),
+            nevera: normalizarSeccionCatalogo("nevera", rowEstado.catalogo?.nevera)
           },
           vitrina: { ...window.estado.vitrina, ...(rowEstado.vitrina || {}) },
           vitrinaPorMetodo: {
@@ -456,60 +498,60 @@ const SUPABASE_ROW_ID = "medialuna_principal";
     }
 
     async function subirEstadoSupabase() {
-  if (!sbClient) {
-    setSyncEtiqueta("Local", "text-amber-300");
-    return;
-  }
-  try {
-    const { error } = await sbClient
-      .from("recepcion_estado")
-      .update({
-        estado: window.estado,
-        ajustes: ajustesExtra,
-        actualizado_por: turnoActual,
-        updated_at: new Date().toISOString()
-      })
-      .eq("id", SUPABASE_ROW_ID);
+      if (!sbClient) {
+        setSyncEtiqueta("Local", "text-amber-300");
+        return;
+      }
+      try {
+        const { error } = await sbClient
+          .from("recepcion_estado")
+          .update({
+            estado: window.estado,
+            ajustes: ajustesExtra,
+            actualizado_por: turnoActual,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", SUPABASE_ROW_ID);
 
-    setSyncEtiqueta(
-      error
-        ? "Err: " + (error.code || "") + " " + (error.message || "")
-        : "Nube OK",
-      error ? "text-rose-400" : "text-emerald-300"
-    );
-  } catch (_) {
-    setSyncEtiqueta("Sin red", "text-amber-300");
-  }
-}
-
-async function descargarEstadoSupabase() {
-  if (!sbClient) {
-    setSyncEtiqueta("Local", "text-amber-300");
-    return false;
-  }
-  try {
-    const { data, error } = await sbClient
-      .from("recepcion_estado")
-      .select("estado,ajustes")
-      .eq("id", SUPABASE_ROW_ID)
-      .maybeSingle();
-
-    if (error) {
-      setSyncEtiqueta(
-        "Err: " + (error.code || "") + " " + (error.message || ""),
-        "text-rose-400"
-      );
-      return false;
+        setSyncEtiqueta(
+          error
+            ? "Err: " + (error.code || "") + " " + (error.message || "")
+            : "Nube OK",
+          error ? "text-rose-400" : "text-emerald-300"
+        );
+      } catch (_) {
+        setSyncEtiqueta("Sin red", "text-amber-300");
+      }
     }
 
-    if (data) aplicarEstadoRemoto(data.estado, data.ajustes);
-    setSyncEtiqueta("Nube OK", "text-emerald-300");
-    return true;
-  } catch (_) {
-    setSyncEtiqueta("Sin red", "text-amber-300");
-    return false;
-  }
-}
+    async function descargarEstadoSupabase() {
+      if (!sbClient) {
+        setSyncEtiqueta("Local", "text-amber-300");
+        return false;
+      }
+      try {
+        const { data, error } = await sbClient
+          .from("recepcion_estado")
+          .select("estado,ajustes")
+          .eq("id", SUPABASE_ROW_ID)
+          .maybeSingle();
+
+        if (error) {
+          setSyncEtiqueta(
+            "Err: " + (error.code || "") + " " + (error.message || ""),
+            "text-rose-400"
+          );
+          return false;
+        }
+
+        if (data) aplicarEstadoRemoto(data.estado, data.ajustes);
+        setSyncEtiqueta("Nube OK", "text-emerald-300");
+        return true;
+      } catch (_) {
+        setSyncEtiqueta("Sin red", "text-amber-300");
+        return false;
+      }
+    }
 
     window.sincronizarManualNube = async () => {
       setSyncEtiqueta("Sincronizando...", "text-sky-300");
@@ -573,79 +615,125 @@ async function descargarEstadoSupabase() {
       }
     };
 
-    // Tarifas habitaciones (solo Jefes)
-    window.intentarAbrirTarifasJefes = () => {
-      document.getElementById("tarifas-error-clave").classList.add("hidden");
-      document.getElementById("tarifas-clave-input").value = "";
+    // Menú Jefes unificado
+    window.abrirMenuJefes = (tabInicial = "stacks") => {
+      tabJefesActiva = ["stacks", "precios", "tarifas"].includes(tabInicial) ? tabInicial : "stacks";
+      document.getElementById("jefes-menu-clave-input").value = "";
+      document.getElementById("jefes-menu-error-clave").classList.add("hidden");
+      document.getElementById("modal-menu-jefes").classList.remove("hidden");
+
+      if (esJefes) {
+        desbloquearContenidoMenuJefes();
+      } else {
+        document.getElementById("jefes-gate").classList.remove("hidden");
+        document.getElementById("jefes-contenido").classList.add("hidden");
+        document.getElementById("btn-guardar-menu-jefes").classList.add("hidden");
+      }
+    };
+
+    window.validarClaveMenuJefes = () => {
+      const clave = (document.getElementById("jefes-menu-clave-input").value || "").trim();
+      if (clave === CLAVE_JEFES) {
+        esJefes = true;
+        document.getElementById("lbl-admin-header").textContent = "Jefes";
+        desbloquearContenidoMenuJefes();
+      } else {
+        document.getElementById("jefes-menu-error-clave").classList.remove("hidden");
+      }
+    };
+
+    function desbloquearContenidoMenuJefes() {
+      document.getElementById("jefes-gate").classList.add("hidden");
+      document.getElementById("jefes-contenido").classList.remove("hidden");
+      document.getElementById("btn-guardar-menu-jefes").classList.remove("hidden");
+
+      document.getElementById("precio-lavanderia-input").value = Number(window.estado.precioLavanderia || 2000);
       document.getElementById("tarifa-bano").value = window.estado.tarifas.bano;
       document.getElementById("tarifa-sencilla").value = window.estado.tarifas.sencilla;
       document.getElementById("tarifa-rato").value = window.estado.tarifas.rato;
-      if (esJefes) {
-        document.getElementById("paso-clave-tarifas").classList.add("hidden");
-        document.getElementById("paso-editar-tarifas").classList.remove("hidden");
-      } else {
-        document.getElementById("paso-clave-tarifas").classList.remove("hidden");
-        document.getElementById("paso-editar-tarifas").classList.add("hidden");
-      }
-      document.getElementById("modal-jefes-tarifas").classList.remove("hidden");
+
+      renderStacksJefes();
+      renderEditorCatalogoPrecios();
+      cambiarTabJefes(tabJefesActiva);
+    }
+
+    window.cambiarTabJefes = (tab) => {
+      tabJefesActiva = tab;
+      ["stacks", "precios", "tarifas"].forEach((t) => {
+        document.getElementById("jtab-" + t)?.classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById("jtab-btn-" + t);
+        if (btn) {
+          btn.className = t === tab
+            ? "px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold"
+            : "px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200";
+        }
+      });
     };
 
-    window.validarClaveParaTarifas = () => {
-      if ((document.getElementById("tarifas-clave-input").value || "").trim() === CLAVE_JEFES) {
-        esJefes = true;
-        document.getElementById("lbl-admin-header").textContent = "Jefes";
-        document.getElementById("paso-clave-tarifas").classList.add("hidden");
-        document.getElementById("paso-editar-tarifas").classList.remove("hidden");
-      } else {
-        document.getElementById("tarifas-error-clave").classList.remove("hidden");
-      }
-    };
+    function calcularPedidoVitrina() {
+      const detalles = [];
+      let totalUnidades = 0;
+      ["grande", "pequena", "nevera"].forEach((sec) => {
+        (window.estado.catalogo[sec] || []).forEach((p) => {
+          const stock = Number(p.stock ?? 0);
+          const objetivo = Number(p.objetivo ?? stock);
+          const faltante = Math.max(0, objetivo - stock);
+          if (faltante > 0) {
+            totalUnidades += faltante;
+            detalles.push({ sec, nombre: p.nombre, stock, objetivo, faltante });
+          }
+        });
+      });
+      return { totalUnidades, detalles };
+    }
 
-    window.guardarTarifasJefes = () => {
-      if (!esJefes) return;
-      window.estado.tarifas = {
-        bano: Number(document.getElementById("tarifa-bano").value || 50000),
-        sencilla: Number(document.getElementById("tarifa-sencilla").value || 30000),
-        rato: Number(document.getElementById("tarifa-rato").value || 20000)
-      };
-      guardarEstadoBase();
-      cerrarModalTarifasJefes();
-      window.renderHabitaciones();
-    };
+    function renderStacksJefes() {
+      const cont = document.getElementById("lista-stacks-jefes");
+      if (!cont) return;
+      const titulos = { grande: "Vitrina Grande", pequena: "Vitrina Pequeña", nevera: "Nevera" };
+      const ped = calcularPedidoVitrina();
+      document.getElementById("resumen-stacks-jefes").textContent =
+        `Faltante total para pedido: ${ped.totalUnidades} unidades (${ped.detalles.length} productos por reponer)`;
 
-    window.cerrarModalTarifasJefes = () => document.getElementById("modal-jefes-tarifas").classList.add("hidden");
+      cont.innerHTML = ["grande", "pequena", "nevera"].map((sec) => {
+        const items = window.estado.catalogo[sec] || [];
+        const faltSec = items.reduce((s, p) => s + Math.max(0, Number(p.objetivo ?? 0) - Number(p.stock ?? 0)), 0);
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+            <div class="flex justify-between items-center">
+              <p class="font-bold text-amber-300">${titulos[sec]}</p>
+              <span class="text-xs text-rose-300 font-mono">Pedido secc: ${faltSec} uds</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              ${items.map((p) => {
+                const falt = Math.max(0, Number(p.objetivo ?? 0) - Number(p.stock ?? 0));
+                return `
+                  <div class="bg-slate-900 rounded-lg p-2 flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-[120px] flex-1">
+                      <div class="font-semibold text-white truncate">${p.nombre}</div>
+                      <div class="text-[11px] ${falt > 0 ? "text-amber-300" : "text-emerald-300"}">Pedir: ${falt}</div>
+                    </div>
+                    <label class="text-[11px] text-slate-400">Stock
+                      <input type="number" min="0" data-sec="${sec}" data-id="${p.id}" value="${Number(p.stock ?? 0)}" class="stack-stock-input w-16 ml-1 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-right text-cyan-300 font-mono" />
+                    </label>
+                    <label class="text-[11px] text-slate-400">Mín
+                      <input type="number" min="0" data-sec="${sec}" data-id="${p.id}" value="${Number(p.minimo ?? 0)}" class="stack-min-input w-14 ml-1 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-right text-slate-200 font-mono" />
+                    </label>
+                    <label class="text-[11px] text-slate-400">Meta
+                      <input type="number" min="0" data-sec="${sec}" data-id="${p.id}" value="${Number(p.objetivo ?? 0)}" class="stack-obj-input w-16 ml-1 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-right text-emerald-300 font-mono" />
+                    </label>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
 
-    // Precios Vitrina / Nevera y Lavandería (solo Jefes)
-    window.intentarAbrirPreciosJefes = () => {
-      document.getElementById("precios-error-clave").classList.add("hidden");
-      document.getElementById("precios-clave-input").value = "";
-      if (esJefes) {
-        abrirEditorPreciosJefes();
-      } else {
-        document.getElementById("paso-clave-precios").classList.remove("hidden");
-        document.getElementById("paso-editar-precios").classList.add("hidden");
-        document.getElementById("btn-guardar-precios-jefes").classList.add("hidden");
-      }
-      document.getElementById("modal-jefes-precios").classList.remove("hidden");
-    };
-
-    window.validarClaveParaPrecios = () => {
-      if ((document.getElementById("precios-clave-input").value || "").trim() === CLAVE_JEFES) {
-        esJefes = true;
-        document.getElementById("lbl-admin-header").textContent = "Jefes";
-        abrirEditorPreciosJefes();
-      } else {
-        document.getElementById("precios-error-clave").classList.remove("hidden");
-      }
-    };
-
-    function abrirEditorPreciosJefes() {
-      document.getElementById("paso-clave-precios").classList.add("hidden");
-      document.getElementById("paso-editar-precios").classList.remove("hidden");
-      document.getElementById("btn-guardar-precios-jefes").classList.remove("hidden");
-      document.getElementById("precio-lavanderia-input").value = Number(window.estado.precioLavanderia || 2000);
-
+    function renderEditorCatalogoPrecios() {
       const cont = document.getElementById("lista-editar-catalogo");
+      if (!cont) return;
       const titulos = { grande: "Vitrina Grande", pequena: "Vitrina Pequeña", nevera: "Nevera" };
       cont.innerHTML = ["grande", "pequena", "nevera"].map((sec) => `
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
@@ -662,26 +750,102 @@ async function descargarEstadoSupabase() {
       `).join("");
     }
 
-    window.guardarPreciosJefes = () => {
-      if (!esJefes) return;
-      const lav = Number(document.getElementById("precio-lavanderia-input").value || 2000);
-      window.estado.precioLavanderia = lav > 0 ? lav : 2000;
-
-      document.querySelectorAll(".precio-prod-input").forEach((inp) => {
-        const sec = inp.dataset.sec;
-        const id = inp.dataset.id;
-        const nuevoPrecio = Number(inp.value);
-        if (!Number.isFinite(nuevoPrecio) || nuevoPrecio < 0) return;
-        const item = (window.estado.catalogo[sec] || []).find(p => p.id === id);
-        if (item) item.precio = nuevoPrecio;
+    window.rellenarStacksAlObjetivo = () => {
+      ["grande", "pequena", "nevera"].forEach((sec) => {
+        (window.estado.catalogo[sec] || []).forEach((p) => {
+          p.stock = Math.max(Number(p.stock ?? 0), Number(p.objetivo ?? 0));
+        });
       });
-
+      renderStacksJefes();
       guardarEstadoBase();
-      cerrarModalPreciosJefes();
       window.renderHabitaciones();
     };
 
-    window.cerrarModalPreciosJefes = () => document.getElementById("modal-jefes-precios").classList.add("hidden");
+    window.copiarPedidoVitrina = () => {
+      const ped = calcularPedidoVitrina();
+      const texto = ped.detalles.length
+        ? ["*PEDIDO VITRINA / NEVERA — MEDIA LUNA*", ...ped.detalles.map((d) => `• [${d.sec}] ${d.nombre}: pedir ${d.faltante} (hay ${d.stock}/${d.objetivo})`)].join("\n")
+        : "No hay productos pendientes por pedir (todos los stacks están en meta).";
+      navigator.clipboard?.writeText(texto);
+      alert("Pedido copiado al portapapeles.");
+    };
+
+    window.guardarTodoMenuJefes = () => {
+      if (!esJefes) return;
+
+      // Stacks
+      const stocks = {};
+      const mins = {};
+      const objs = {};
+      document.querySelectorAll(".stack-stock-input").forEach((inp) => {
+        stocks[`${inp.dataset.sec}:${inp.dataset.id}`] = Math.max(0, Number(inp.value || 0));
+      });
+      document.querySelectorAll(".stack-min-input").forEach((inp) => {
+        mins[`${inp.dataset.sec}:${inp.dataset.id}`] = Math.max(0, Number(inp.value || 0));
+      });
+      document.querySelectorAll(".stack-obj-input").forEach((inp) => {
+        objs[`${inp.dataset.sec}:${inp.dataset.id}`] = Math.max(0, Number(inp.value || 0));
+      });
+
+      const precios = {};
+      document.querySelectorAll(".precio-prod-input").forEach((inp) => {
+        const val = Number(inp.value);
+        if (Number.isFinite(val) && val >= 0) precios[`${inp.dataset.sec}:${inp.dataset.id}`] = val;
+      });
+
+      ["grande", "pequena", "nevera"].forEach((sec) => {
+        (window.estado.catalogo[sec] || []).forEach((p) => {
+          const k = `${sec}:${p.id}`;
+          if (k in stocks) p.stock = stocks[k];
+          if (k in mins) p.minimo = mins[k];
+          if (k in objs) p.objetivo = objs[k];
+          if (k in precios) p.precio = precios[k];
+        });
+      });
+
+      const lav = Number(document.getElementById("precio-lavanderia-input").value || 2000);
+      window.estado.precioLavanderia = lav > 0 ? lav : 2000;
+
+      window.estado.tarifas = {
+        bano: Number(document.getElementById("tarifa-bano").value || 50000),
+        sencilla: Number(document.getElementById("tarifa-sencilla").value || 30000),
+        rato: Number(document.getElementById("tarifa-rato").value || 20000)
+      };
+
+      guardarEstadoBase();
+      cerrarMenuJefes();
+      window.renderHabitaciones();
+    };
+
+    window.cerrarMenuJefes = () => document.getElementById("modal-menu-jefes").classList.add("hidden");
+
+    // Reinicio total de informe y dinero
+    window.reiniciarTodoInformeYDinero = () => {
+      const ok = confirm("¿Seguro que deseas REINICIAR todo el informe en curso y todo el dinero (efectivo, Nequi, vitrina, lavandería, reservas, ajustes y habitaciones)?");
+      if (!ok) return;
+
+      window.estado.habitaciones = Array.from({ length: 28 }, (_, i) => ({
+        num: i + 1,
+        ocupada: false,
+        modalidad: "libre",
+        cobro: 0,
+        metodo: "efectivo"
+      }));
+      window.estado.reservas = [];
+      window.estado.vitrina = { nevera: 0, grande: 0, pequena: 0 };
+      window.estado.vitrinaPorMetodo = { efectivo: 0, nequi: 0 };
+      window.estado.comprasVitrina = [];
+      window.estado.lavanderiaPrendas = 0;
+      window.estado.divisiones = { efectivo: 0, nequi: 0 };
+
+      ajustesExtra = [];
+      cortesPendientes = [];
+      carritoVitrina = [];
+
+      guardarEstadoBase();
+      window.renderHabitaciones();
+      document.getElementById("salida-informe-mensual").textContent = 'Elige un mes y pulsa "Generar mes".';
+    };
 
     // Resumen
     window.calcularResumen = () => {
@@ -759,7 +923,7 @@ async function descargarEstadoSupabase() {
       window.renderHabitaciones();
     }
 
-    // Vitrina carrito
+    // Vitrina carrito + descuento de stock
     window.cambiarSubfaseVitrina = (subfase) => {
       subfaseVitrinaActiva = ["grande", "pequena", "nevera"].includes(subfase) ? subfase : "grande";
       const mapa = { grande: "btn-subfase-grande", pequena: "btn-subfase-pequena", nevera: "btn-subfase-nevera" };
@@ -776,7 +940,17 @@ async function descargarEstadoSupabase() {
     };
 
     function agregarAlCarrito(sec, prod) {
+      const stockActual = Number(prod.stock ?? 0);
+      if (stockActual <= 0) {
+        alert(`Sin stock de "${prod.nombre}". Reabastece en Menú Jefes.`);
+        return;
+      }
       const existente = carritoVitrina.find(i => i.sec === sec && i.id === prod.id);
+      const cantActual = existente ? existente.cant : 0;
+      if (cantActual + 1 > stockActual) {
+        alert(`Solo hay ${stockActual} unidades disponibles de "${prod.nombre}".`);
+        return;
+      }
       if (existente) {
         existente.cant += 1;
         existente.precio = Number(prod.precio);
@@ -811,6 +985,10 @@ async function descargarEstadoSupabase() {
         const subtotal = Number(item.precio) * Number(item.cant);
         totalCompra += subtotal;
         window.estado.vitrina[item.sec] = Number(window.estado.vitrina[item.sec] || 0) + subtotal;
+        const prod = (window.estado.catalogo[item.sec] || []).find(p => p.id === item.id);
+        if (prod) {
+          prod.stock = Math.max(0, Number(prod.stock ?? 0) - Number(item.cant));
+        }
       });
 
       window.estado.vitrinaPorMetodo[metodoFinal] = Number(window.estado.vitrinaPorMetodo[metodoFinal] || 0) + totalCompra;
@@ -837,15 +1015,27 @@ async function descargarEstadoSupabase() {
       cont.innerHTML = "";
 
       lista.forEach((prod) => {
+        const stock = Number(prod.stock ?? 0);
+        const minimo = Number(prod.minimo ?? 3);
+        const objetivo = Number(prod.objetivo ?? stock);
+        const faltante = Math.max(0, objetivo - stock);
+        const sinStock = stock <= 0;
+        const bajoStock = !sinStock && stock <= minimo;
+
         const enCarrito = carritoVitrina.find(i => i.sec === subfaseVitrinaActiva && i.id === prod.id)?.cant || 0;
         const wrap = document.createElement("div");
-        wrap.className = "p-2.5 rounded-xl bg-slate-950 border border-slate-700 flex flex-col justify-between gap-2";
+        wrap.className = `p-2.5 rounded-xl bg-slate-950 border flex flex-col justify-between gap-2 ${
+          sinStock ? "border-rose-700/80 opacity-75" : bajoStock ? "border-amber-600/80" : "border-slate-700"
+        }`;
 
         const btnAdd = document.createElement("button");
         btnAdd.className = "text-left hover:text-sky-300 transition";
         btnAdd.innerHTML = `
           <div class="font-semibold text-white leading-tight">${prod.nombre}</div>
           <div class="text-[11px] text-emerald-300 font-mono mt-0.5">$${Number(prod.precio).toLocaleString("es-CO")}</div>
+          <div class="text-[11px] mt-0.5 font-mono ${sinStock ? "text-rose-400" : bajoStock ? "text-amber-300" : "text-slate-300"}">
+            Stock: ${stock}/${objetivo}${faltante > 0 ? ` · Pedir ${faltante}` : ""}
+          </div>
         `;
         btnAdd.onclick = () => agregarAlCarrito(subfaseVitrinaActiva, prod);
 
@@ -931,6 +1121,7 @@ async function descargarEstadoSupabase() {
       const r = window.calcularResumen();
       const vEf = Number(window.estado.vitrinaPorMetodo?.efectivo || 0);
       const vNq = Number(window.estado.vitrinaPorMetodo?.nequi || 0);
+      const ped = calcularPedidoVitrina();
 
       document.getElementById("resumen-hab-txt").textContent =
         `Libres: ${r.libres} · Ocupadas: ${r.ocupadas} · Efectivo: $${r.efectivo.toLocaleString("es-CO")} · Nequi: $${r.nequi.toLocaleString("es-CO")}`;
@@ -944,6 +1135,8 @@ async function descargarEstadoSupabase() {
       document.getElementById("sub-pequena").textContent = `$${Number(window.estado.vitrina.pequena || 0).toLocaleString("es-CO")}`;
       document.getElementById("resumen-vitrina").textContent =
         `Total Vitrina y Nevera: $${r.vitrinaTotal.toLocaleString("es-CO")} · Efectivo: $${vEf.toLocaleString("es-CO")} · Nequi: $${vNq.toLocaleString("es-CO")}`;
+      document.getElementById("resumen-pedido-vitrina").textContent =
+        `Pedido pendiente para reponer stacks: ${ped.totalUnidades} unidades (${ped.detalles.length} referencias)`;
       document.getElementById("resumen-lavanderia").textContent = `Prendas: ${window.estado.lavanderiaPrendas} · Subtotal: $${r.lavanderia.toLocaleString("es-CO")}`;
 
       renderCatalogoVitrina();
