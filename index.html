@@ -4,313 +4,123 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Recepción Media Luna — 28 Habitaciones</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
-  <!-- PANTALLA DE ENTRADA -->
-  <div id="pantalla-entrada" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-2xl">
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+  <!-- PANTALLA DE SELECCIÓN DE TURNO -->
+  <section id="pantalla-login" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl space-y-6">
       <div class="text-center space-y-1">
-        <h1 class="text-2xl font-bold text-white">Recepción Media Luna</h1>
-        <p class="text-xs text-slate-400">Elige quién inicia el turno (sin contraseña)</p>
+        <p class="text-xs uppercase tracking-widest text-amber-400 font-semibold">Hotel Media Luna</p>
+        <h1 class="text-2xl font-bold">Recepción — 28 Habitaciones</h1>
+        <p class="text-sm text-slate-400">Selecciona tu turno para ingresar</p>
       </div>
 
-      <div class="grid grid-cols-1 gap-2.5">
-        <button onclick="entrarTurno('Marcela')" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-sky-600 border border-slate-700 text-white font-semibold transition">Marcela</button>
-        <button onclick="entrarTurno('Corina')" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-sky-600 border border-slate-700 text-white font-semibold transition">Corina</button>
-        <button onclick="entrarTurno('Mercedes')" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-sky-600 border border-slate-700 text-white font-semibold transition">Mercedes</button>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" onclick="entrarTurno('Marcela')"
+          class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 active:scale-[0.99] p-4 text-left transition">
+          <div class="font-semibold text-base">Marcela</div>
+          <div class="text-xs text-slate-400">Turno operativo</div>
+        </button>
+
+        <button type="button" onclick="entrarTurno('Corina')"
+          class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 active:scale-[0.99] p-4 text-left transition">
+          <div class="font-semibold text-base">Corina</div>
+          <div class="text-xs text-slate-400">Turno operativo</div>
+        </button>
+
+        <button type="button" onclick="entrarTurno('Mercedes')"
+          class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 active:scale-[0.99] p-4 text-left transition">
+          <div class="font-semibold text-base">Mercedes</div>
+          <div class="text-xs text-slate-400">Turno operativo</div>
+        </button>
+
+        <button type="button" onclick="abrirModalJefes()"
+          class="rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.99] p-4 text-left transition">
+          <div class="font-semibold text-base text-amber-300">Jefes</div>
+          <div class="text-xs text-amber-200/70">Requiere clave</div>
+        </button>
       </div>
 
-      <div class="pt-3 border-t border-slate-800 space-y-2.5">
-        <button onclick="togglePanelJefes()" class="w-full py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-700 text-indigo-200 text-sm font-semibold">Jefes</button>
-        <div id="panel-jefes-entrada" class="hidden space-y-2 pt-1">
-          <input id="entrada-clave-jefes" type="password" placeholder="Clave de Jefes" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
-          <p id="entrada-error-jefes" class="hidden text-xs text-red-400">Clave incorrecta.</p>
-          <button onclick="entrarJefes()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Entrar como Jefes</button>
-        </div>
+      <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-800 pt-4">
+        <span>Sync: <strong id="sync-etiqueta-login" class="text-amber-300">Verificando...</strong></span>
+        <button type="button" onclick="descargarEstadoSupabase()" class="underline hover:text-slate-200">
+          Reintentar nube
+        </button>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- APLICACIÓN PRINCIPAL -->
-  <div id="app-principal" class="max-w-7xl mx-auto p-4 space-y-5 hidden">
-    <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
-      <div>
-        <h1 class="text-xl font-bold text-white">Recepción Media Luna</h1>
-        <p class="text-xs text-slate-400">
-          28 habitaciones · Turno: <span id="lbl-turno-header" class="text-cyan-300 font-semibold">Mercedes</span> ·
-          Acceso: <span id="lbl-admin-header" class="text-indigo-300 font-semibold">Turno</span> ·
-          Sync: <span id="lbl-sync-estado" class="text-amber-300 font-semibold">Conectando...</span>
-        </p>
-      </div>
-      <div class="flex flex-wrap gap-2 text-xs">
-        <button id="tab-btn-habitaciones" onclick="cambiarTab('habitaciones')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white font-semibold">Habitaciones (28)</button>
-        <button id="tab-btn-reservas" onclick="cambiarTab('reservas')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Reservaciones</button>
-        <button id="tab-btn-vitrina" onclick="cambiarTab('vitrina')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Vitrina / Nevera</button>
-        <button id="tab-btn-lavanderia" onclick="cambiarTab('lavanderia')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Lavandería</button>
-        <button id="tab-btn-cierre" onclick="cambiarTab('cierre')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Cierre y Reportes</button>
-        <button onclick="abrirPantallaEntrada()" class="px-3 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-200">Cambiar turno</button>
+  <!-- PANTALLA PRINCIPAL DE RECEPCIÓN -->
+  <section id="pantalla-app" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/95 backdrop-blur px-4 py-3">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg font-bold">Media Luna</h2>
+            <span id="badge-turno" class="rounded-full bg-amber-500/20 text-amber-300 px-2.5 py-0.5 text-xs font-semibold"></span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Sync: <span id="sync-etiqueta" class="font-semibold text-amber-300">Local</span>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="descargarEstadoSupabase()"
+            class="rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 px-3 py-1.5 text-xs font-medium">
+            Actualizar nube
+          </button>
+          <button type="button" onclick="enviarReporteWhatsApp()"
+            class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white">
+            WhatsApp
+          </button>
+          <button type="button" onclick="salirTurno()"
+            class="rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1.5 text-xs font-medium text-rose-300">
+            Salir
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- Banner discreto solo cuando hay corte pendiente -->
-    <div id="banner-corte-pendiente" class="hidden bg-amber-950/70 border border-amber-600/70 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p class="text-xs font-bold text-amber-200" id="titulo-corte-pendiente">Corte pendiente por enviar</p>
-        <p class="text-xs text-amber-100/80" id="detalle-corte-pendiente">Listo para despachar al 3183660720.</p>
-      </div>
-      <div class="flex gap-2">
-        <button onclick="enviarCortePendienteWhatsApp()" class="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-500 text-white text-xs font-semibold">Abrir WhatsApp</button>
-        <button onclick="marcarCorteEnviado()" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-amber-500/50 text-amber-200 text-xs">Marcar enviado</button>
-      </div>
-    </div>
-
-    <!-- TAB 1: 28 HABITACIONES -->
-    <section id="tab-habitaciones" class="space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-base font-bold text-white">Habitaciones (01 – 28)</h2>
-          <p class="text-xs text-slate-400" id="resumen-hab-txt">Cargando...</p>
+    <main class="max-w-7xl w-full mx-auto p-4 space-y-5 flex-1">
+      <!-- RESUMEN -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-xl border border-slate-800 bg-slate-900 p-3">
+          <div class="text-xs text-slate-400">Libres</div>
+          <div id="cnt-libre" class="text-2xl font-bold text-emerald-400">0</div>
         </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span id="lbl-tarifas-activas" class="text-slate-300 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg">
-            Baño $50.000 · Sencilla $30.000 · Rato $20.000
-          </span>
-          <button onclick="intentarAbrirTarifasJefes()" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-semibold">
-            Cambiar valor (Jefes)
-          </button>
+        <div class="rounded-xl border border-slate-800 bg-slate-900 p-3">
+          <div class="text-xs text-slate-400">Ocupadas</div>
+          <div id="cnt-ocupada" class="text-2xl font-bold text-rose-400">0</div>
         </div>
-      </div>
-      <div id="grid-habitaciones" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
-    </section>
-
-    <!-- TAB 2: RESERVACIONES -->
-    <section id="tab-reservas" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="text-base font-bold text-white">Reservaciones y Abonos</h2>
-      <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
-        <input id="res-cliente" type="text" placeholder="Nombre huésped" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
-        <input id="res-hab" type="number" min="1" max="28" placeholder="Hab (1-28)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
-        <input id="res-abono" type="number" step="1000" placeholder="Abono ($)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
-        <select id="res-metodo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs">
-          <option value="efectivo">Efectivo</option>
-          <option value="nequi">Nequi</option>
-        </select>
-        <button onclick="registrarReserva()" class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold">Guardar reserva</button>
-      </div>
-      <ul id="lista-reservas" class="divide-y divide-slate-800 text-xs"></ul>
-    </section>
-
-    <!-- TAB 3: VITRINA Y NEVERA -->
-    <section id="tab-vitrina" class="hidden space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <div>
-          <h2 class="text-base font-bold text-white">Vitrina y Nevera</h2>
-          <p class="text-xs text-slate-400" id="resumen-vitrina">Total Vitrina y Nevera: $0 · Efectivo: $0 · Nequi: $0</p>
+        <div class="rounded-xl border border-slate-800 bg-slate-900 p-3">
+          <div class="text-xs text-slate-400">Limpieza</div>
+          <div id="cnt-limpieza" class="text-2xl font-bold text-amber-400">0</div>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <button id="btn-subfase-grande" onclick="cambiarSubfaseVitrina('grande')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white font-semibold">
-            Vitrina Grande <span id="sub-grande" class="ml-1 font-mono">$0</span>
-          </button>
-          <button id="btn-subfase-pequena" onclick="cambiarSubfaseVitrina('pequena')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
-            Vitrina Pequeña <span id="sub-pequena" class="ml-1 font-mono">$0</span>
-          </button>
-          <button id="btn-subfase-nevera" onclick="cambiarSubfaseVitrina('nevera')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
-            Nevera <span id="sub-nevera" class="ml-1 font-mono">$0</span>
-          </button>
-          <button onclick="intentarAbrirPreciosJefes()" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-semibold">
-            Precios Vitrina / Lavandería (Jefes)
-          </button>
+        <div class="rounded-xl border border-slate-800 bg-slate-900 p-3">
+          <div class="text-xs text-slate-400">Mantenimiento</div>
+          <div id="cnt-mantenimiento" class="text-2xl font-bold text-slate-300">0</div>
         </div>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 id="titulo-subfase-activa" class="text-sm font-bold text-amber-300">Vitrina Grande</h3>
-          <span id="contador-items-subfase" class="text-xs text-slate-400">0 productos</span>
-        </div>
-        <div id="grid-catalogo-subfase" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 text-xs"></div>
-      </div>
+      <!-- GRILLA DE 28 HABITACIONES -->
+      <div id="grid-habitaciones" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3"></div>
+    </main>
+  </section>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-bold text-white">Compra en curso</h3>
-            <p id="carrito-resumen-cant" class="text-xs text-slate-400">0 productos · Total: $0</p>
-          </div>
-          <div class="flex flex-wrap gap-2 text-xs">
-            <button onclick="limpiarCarritoVitrina()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Vaciar</button>
-            <button onclick="cobrarCarritoVitrina('efectivo')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Cobrar Efectivo</button>
-            <button onclick="cobrarCarritoVitrina('nequi')" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold">Cobrar Nequi</button>
-          </div>
-        </div>
-
-        <ul id="lista-carrito-vitrina" class="divide-y divide-slate-800 text-xs"></ul>
-
-        <div class="pt-3 border-t border-slate-800 space-y-1.5">
-          <h4 class="text-xs font-bold text-slate-300 uppercase">Compras cobradas en el turno</h4>
-          <ul id="historial-compras-vitrina" class="divide-y divide-slate-800/70 text-xs text-slate-300"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: LAVANDERÍA -->
-    <section id="tab-lavanderia" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="titulo-lavanderia" class="text-base font-bold text-white">Lavandería (base $2.000/prenda)</h2>
-        <button onclick="intentarAbrirPreciosJefes()" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-xs text-white font-semibold">
-          Cambiar precio lavandería (Jefes)
-        </button>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <input id="lav-prendas" type="number" min="1" value="1" class="w-32 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
-        <select id="lav-metodo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs">
-          <option value="efectivo">Efectivo</option>
-          <option value="nequi">Nequi</option>
-        </select>
-        <button onclick="registrarLavanderia()" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold">Sumar lavandería</button>
-      </div>
-      <p id="resumen-lavanderia" class="text-xs text-slate-300"></p>
-    </section>
-
-    <!-- TAB 5: CIERRE Y REPORTES -->
-    <section id="tab-cierre" class="hidden space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div class="bg-slate-900 border border-emerald-700/60 rounded-2xl p-4">
-          <p class="text-xs uppercase tracking-wide text-emerald-300 font-semibold">División 1 · Efectivo</p>
-          <p id="cierre-efectivo-total" class="text-2xl font-bold text-white mt-1">$0</p>
-          <p id="cierre-efectivo-vitrina" class="text-xs text-slate-400 mt-1">Vitrina/Nevera Efectivo: $0</p>
-        </div>
-        <div class="bg-slate-900 border border-purple-700/60 rounded-2xl p-4">
-          <p class="text-xs uppercase tracking-wide text-purple-300 font-semibold">División 2 · Nequi</p>
-          <p id="cierre-nequi-total" class="text-2xl font-bold text-white mt-1">$0</p>
-          <p id="cierre-nequi-vitrina" class="text-xs text-slate-400 mt-1">Vitrina/Nevera Nequi: $0</p>
-        </div>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
-        <h3 class="text-sm font-bold text-white">Ajustes / Costos extra con nombre</h3>
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
-          <input id="ajuste-nombre" type="text" placeholder="Nombre (ej. Recargo aseo / Descuento)" class="md:col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-          <input id="ajuste-monto" type="number" step="500" placeholder="Monto (+ o -)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-          <select id="ajuste-metodo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
-            <option value="efectivo">Efectivo</option>
-            <option value="nequi">Nequi</option>
-          </select>
-          <button onclick="agregarAjusteConNombre()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Agregar ajuste</button>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
-          <div class="flex items-center gap-2">
-            <label for="mes-informe" class="text-slate-300">Informe mensual:</label>
-            <input id="mes-informe" type="month" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-            <button onclick="generarInformeMensual(); actualizarVisorInformesWA();" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold">Generar mes</button>
-          </div>
-          <button onclick="copiarInformeMensual()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">Copiar informe</button>
-        </div>
-        <pre id="salida-informe-mensual" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-200 whitespace-pre-wrap">Elige un mes y pulsa "Generar mes".</pre>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-white">Visor y Envío de Informes</h3>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="sel-destino-wa" onchange="toggleDestinoWA(); actualizarVisorInformesWA();" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-              <option value="fijo" selected>Fijo (3183660720)</option>
-              <option value="celular">Otro número / celular</option>
-              <option value="elegir">Elegir chat en WhatsApp</option>
-            </select>
-            <input id="input-numero-wa" type="tel" inputmode="numeric" placeholder="Ej. 3146696077" oninput="actualizarVisorInformesWA()" class="hidden w-36 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-            <button onclick="enviarCorteManualWhatsApp()" class="px-3 py-1.5 rounded-lg bg-green-600 text-xs font-semibold">Enviar corte</button>
-            <button onclick="enviarInformeMensualWhatsApp()" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-xs font-semibold">Enviar mes</button>
-          </div>
-        </div>
-
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
-            <span class="text-slate-300">Destino activo: <strong id="lbl-destino-wa" class="text-emerald-300 font-mono">3183660720</strong></span>
-            <div class="flex gap-2">
-              <button onclick="verInformeEnVisor('corte')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Ver corte</button>
-              <button onclick="verInformeEnVisor('mes')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Ver mensual</button>
-              <button onclick="sincronizarManualNube()" class="px-2.5 py-1 rounded bg-sky-700 hover:bg-sky-600 text-white">Actualizar</button>
-            </div>
-          </div>
-          <pre id="visor-informe-destino" class="text-slate-200 whitespace-pre-wrap">Cargando informe...</pre>
-        </div>
-        <pre id="preview-corte-turno" class="hidden"></pre>
-      </div>
-    </section>
-  </div>
-
-  <!-- Modal Check-in -->
-  <div id="modal-checkin" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 space-y-3 text-sm">
-      <h3 class="text-base font-bold text-white" id="checkin-titulo">Check-in Habitación</h3>
-      <div class="space-y-2 text-xs">
-        <label class="block text-slate-300">Tipo de cobro</label>
-        <select id="checkin-tipo" onchange="sincronizarMontoCheckin()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"></select>
-        <label class="block text-slate-300">Valor a cobrar ($)</label>
-        <input id="checkin-monto" type="number" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <label class="block text-slate-300">Método de pago</label>
-        <select id="checkin-metodo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
-          <option value="efectivo">Efectivo</option>
-          <option value="nequi">Nequi</option>
-        </select>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="cerrarModalCheckin()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">Cancelar</button>
-        <button onclick="confirmarCheckinYCobrar()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Cobrar y Check-in</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Jefes: Tarifas Habitaciones -->
-  <div id="modal-jefes-tarifas" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 space-y-3 text-sm">
-      <h3 class="text-base font-bold text-white">Cambiar Valores de Habitación (Jefes)</h3>
-      <div id="paso-clave-tarifas" class="space-y-2 text-xs">
-        <input id="tarifas-clave-input" type="password" placeholder="Clave de Jefes" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <p id="tarifas-error-clave" class="hidden text-red-400">Clave incorrecta.</p>
-        <button onclick="validarClaveParaTarifas()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Desbloquear tarifas</button>
-      </div>
-      <div id="paso-editar-tarifas" class="hidden space-y-2 text-xs">
-        <label class="block text-slate-300">Amanecida con baño ($)</label>
-        <input id="tarifa-bano" type="number" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <label class="block text-slate-300">Amanecida sencilla ($)</label>
-        <input id="tarifa-sencilla" type="number" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <label class="block text-slate-300">Rato ($)</label>
-        <input id="tarifa-rato" type="number" step="1000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <button onclick="guardarTarifasJefes()" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Guardar valores</button>
-      </div>
-      <div class="flex justify-end">
-        <button onclick="cerrarModalTarifasJefes()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">Cerrar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Jefes: Precios Vitrina / Nevera y Lavandería -->
-  <div id="modal-jefes-precios" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[88vh] flex flex-col p-5 space-y-3 text-sm">
-      <h3 class="text-base font-bold text-white">Precios Vitrina / Nevera y Lavandería (Jefes)</h3>
-
-      <div id="paso-clave-precios" class="space-y-2 text-xs">
-        <input id="precios-clave-input" type="password" placeholder="Clave de Jefes" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-        <p id="precios-error-clave" class="hidden text-red-400">Clave incorrecta.</p>
-        <button onclick="validarClaveParaPrecios()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Desbloquear precios</button>
-      </div>
-
-      <div id="paso-editar-precios" class="hidden space-y-3 overflow-y-auto pr-1 text-xs">
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
-          <label class="text-cyan-300 font-semibold">Valor lavandería por prenda ($)</label>
-          <input id="precio-lavanderia-input" type="number" step="100" class="w-36 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
-        </div>
-        <div id="lista-editar-catalogo" class="space-y-3"></div>
-      </div>
-
-      <div class="flex justify-between gap-2 pt-2 border-t border-slate-800">
-        <button onclick="cerrarModalPreciosJefes()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">Cerrar</button>
-        <button id="btn-guardar-precios-jefes" onclick="guardarPreciosJefes()" class="hidden px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Guardar precios</button>
+  <!-- MODAL CLAVE JEFES -->
+  <div id="modal-jefes" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4">
+      <h3 class="text-base font-bold text-amber-300">Acceso Jefes</h3>
+      <input id="input-clave-jefes" type="password" placeholder="Ingresa la clave"
+        class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:border-amber-400" />
+      <p id="error-clave-jefes" class="hidden text-xs text-rose-400">Clave incorrecta.</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="cerrarModalJefes()"
+          class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs">Cancelar</button>
+        <button type="button" onclick="validarClaveJefes()"
+          class="rounded-lg bg-amber-500 text-slate-950 font-semibold px-3 py-1.5 text-xs">Ingresar</button>
       </div>
     </div>
   </div>
@@ -318,868 +128,225 @@
   <script>
     const APP_STATE_KEY = "recepcion_medialuna_estado_v5";
     const WA_FIJO = "573183660720";
-    const WA_CEL_KEY = "recepcion_wa_celular_v1";
-    const WA_MODO_KEY = "recepcion_wa_modo_v1";
     const CLAVE_JEFES = "Luna123";
+    const TOTAL_HABITACIONES = 28;
 
-    // Conexión Supabase
-const SUPABASE_URL = "https://xubxkgxcksdyajsmoupg.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_PPJFk6GhkTaGaU5wwxTklQ_kjG-XybH";
-const SUPABASE_ROW_ID = "medialuna_principal";
-
+    const SUPABASE_URL = "https://xubxkgxcksdyajsmoupg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_PPJFk6GhkTaGaU5wwxTklQ_kjG-XybH";
+    const SUPABASE_ROW_ID = "medialuna_principal";
 
     const sbClient = window.supabase
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
 
-    const CATALOGO_BASE = {
-      pequena: [
-        { id: "peq_gotero_anal", nombre: "Gotero anal", precio: 8000 },
-        { id: "peq_bolas_2_sex", nombre: "Bolas *2 sex", precio: 15000 },
-        { id: "peq_capsula_mero_macho", nombre: "Cápsula mero macho", precio: 5000 },
-        { id: "peq_crema_retardante", nombre: "Creme retardante", precio: 10000 },
-        { id: "peq_estrechante_5g_feromona", nombre: "Estrechante 5G + feromona Alway", precio: 10000 },
-        { id: "peq_estrechante_spray_euforia", nombre: "Estrechante spray euforia", precio: 20000 },
-        { id: "peq_funda_pene_vibradora", nombre: "Funda pene vibradora", precio: 20000 },
-        { id: "peq_multiorgasmo_frio_5g", nombre: "Multiorgasmo frío 5G", precio: 10000 },
-        { id: "peq_retardante_crema_neon", nombre: "Retardante crema neon", precio: 12000 },
-        { id: "peq_retardante_espray", nombre: "Retardante espray", precio: 12000 },
-        { id: "peq_vibrador_punto_g", nombre: "Vibrador punto G", precio: 20000 }
-      ],
-      grande: [
-        { id: "gra_boliqueso", nombre: "Boliqueso", precio: 2700 },
-        { id: "gra_bombombum", nombre: "Bombombum", precio: 1100 },
-        { id: "gra_cepillo_dientes", nombre: "Cepillo de dientes", precio: 3200 },
-        { id: "gra_chicles_halls", nombre: "Chicles / Halls", precio: 400 },
-        { id: "gra_choclitos", nombre: "Choclitos", precio: 2700 },
-        { id: "gra_chocolatina", nombre: "Chocolatina", precio: 1300 },
-        { id: "gra_chocorramo", nombre: "Chocorramo", precio: 3200 },
-        { id: "gra_chokis", nombre: "Chokis", precio: 2200 },
-        { id: "gra_crema_peinar", nombre: "Crema de peinar", precio: 1900 },
-        { id: "gra_crema_dental", nombre: "Crema dental", precio: 3200 },
-        { id: "gra_desodorante", nombre: "Desodorante", precio: 1900 },
-        { id: "gra_detodito", nombre: "Detodito", precio: 3700 },
-        { id: "gra_doritos", nombre: "Doritos", precio: 2700 },
-        { id: "gra_festival", nombre: "Festival", precio: 2200 },
-        { id: "gra_gel", nombre: "Gel", precio: 1700 },
-        { id: "gra_ibuprofeno", nombre: "Ibuprofeno", precio: 900 },
-        { id: "gra_lechera", nombre: "Lechera", precio: 1700 },
-        { id: "gra_limoncita", nombre: "Limoncita", precio: 1200 },
-        { id: "gra_maquina_afeitar", nombre: "Máquina de afeitar", precio: 3200 },
-        { id: "gra_margaritas", nombre: "Margaritas", precio: 3700 },
-        { id: "gra_panitos", nombre: "Pañitos", precio: 1000 },
-        { id: "gra_peinetas", nombre: "Peinetas", precio: 1200 },
-        { id: "gra_peinillas", nombre: "Peinillas", precio: 900 },
-        { id: "gra_preservativos", nombre: "Preservativos", precio: 3000 },
-        { id: "gra_protectores_3000", nombre: "Protectores (3.000)", precio: 3000 },
-        { id: "gra_protectores_1500", nombre: "Protectores (1.500)", precio: 1500 },
-        { id: "gra_salchichas", nombre: "Salchichas", precio: 300 },
-        { id: "gra_shampoo", nombre: "Shampoo", precio: 7000 },
-        { id: "gra_speed_max", nombre: "Speed Max", precio: 1900 },
-        { id: "gra_toallas", nombre: "Toallas", precio: 800 }
-      ],
-      nevera: [
-        { id: "nev_agua", nombre: "Agua", precio: 3600 },
-        { id: "nev_aloe", nombre: "Aloe", precio: 2700 },
-        { id: "nev_aspirina", nombre: "Aspirina", precio: 1700 },
-        { id: "nev_cerveza", nombre: "Cerveza", precio: 7000 },
-        { id: "nev_cheesetris", nombre: "Cheesetris", precio: 3700 },
-        { id: "nev_gaseosa", nombre: "Gaseosa", precio: 3700 },
-        { id: "nev_squash", nombre: "Squash", precio: 4500 }
-      ]
+    const ESTADOS = ["libre", "ocupada", "limpieza", "mantenimiento"];
+    const ESTILO_ESTADO = {
+      libre: "border-emerald-500/40 bg-emerald-500/10 text-emerald-200",
+      ocupada: "border-rose-500/40 bg-rose-500/10 text-rose-200",
+      limpieza: "border-amber-500/40 bg-amber-500/10 text-amber-200",
+      mantenimiento: "border-slate-600 bg-slate-800 text-slate-300"
     };
 
-    let habCheckinActual = null;
-    let tipoInformeActivoWA = "corte";
-    let subfaseVitrinaActiva = "grande";
-    let esJefes = false;
-    let turnoActual = "Mercedes";
-    let ajustesExtra = [];
-    let cortesPendientes = [];
-    let carritoVitrina = [];
+    let turnoActual = null;
+    let ajustesExtra = {};
+    window.estado = crearEstadoInicial();
 
-    window.estado = {
-      habitaciones: Array.from({ length: 28 }, (_, i) => ({
-        num: i + 1,
-        ocupada: false,
-        modalidad: "libre",
-        cobro: 0,
-        metodo: "efectivo"
-      })),
-      tarifas: { bano: 50000, sencilla: 30000, rato: 20000 },
-      precioLavanderia: 2000,
-      catalogo: JSON.parse(JSON.stringify(CATALOGO_BASE)),
-      reservas: [],
-      vitrina: { nevera: 0, grande: 0, pequena: 0 },
-      vitrinaPorMetodo: { efectivo: 0, nequi: 0 },
-      comprasVitrina: [],
-      lavanderiaPrendas: 0,
-      divisiones: { efectivo: 0, nequi: 0 }
-    };
-
-    function setSyncEtiqueta(texto, colorClass) {
-      const el = document.getElementById("lbl-sync-estado");
-      if (!el) return;
-      el.textContent = texto;
-      el.className = `${colorClass} font-semibold`;
-    }
-
-    function aplicarEstadoRemoto(rowEstado, rowAjustes) {
-      if (rowEstado && Array.isArray(rowEstado.habitaciones)) {
-        window.estado = {
-          ...window.estado,
-          ...rowEstado,
-          tarifas: { ...window.estado.tarifas, ...(rowEstado.tarifas || {}) },
-          precioLavanderia: Number(rowEstado.precioLavanderia || 2000),
-          catalogo: {
-            pequena: rowEstado.catalogo?.pequena?.length ? rowEstado.catalogo.pequena : JSON.parse(JSON.stringify(CATALOGO_BASE.pequena)),
-            grande: rowEstado.catalogo?.grande?.length ? rowEstado.catalogo.grande : JSON.parse(JSON.stringify(CATALOGO_BASE.grande)),
-            nevera: rowEstado.catalogo?.nevera?.length ? rowEstado.catalogo.nevera : JSON.parse(JSON.stringify(CATALOGO_BASE.nevera))
-          },
-          vitrina: { ...window.estado.vitrina, ...(rowEstado.vitrina || {}) },
-          vitrinaPorMetodo: {
-            efectivo: Number(rowEstado.vitrinaPorMetodo?.efectivo || 0),
-            nequi: Number(rowEstado.vitrinaPorMetodo?.nequi || 0)
-          },
-          comprasVitrina: Array.isArray(rowEstado.comprasVitrina) ? rowEstado.comprasVitrina : [],
-          divisiones: {
-            efectivo: Number(rowEstado.divisiones?.efectivo || 0),
-            nequi: Number(rowEstado.divisiones?.nequi || 0)
-          }
-        };
-        localStorage.setItem(APP_STATE_KEY, JSON.stringify(window.estado));
+    function crearEstadoInicial() {
+      const base = {};
+      for (let i = 1; i <= TOTAL_HABITACIONES; i++) {
+        base[String(i)] = "libre";
       }
-      if (Array.isArray(rowAjustes)) {
-        ajustesExtra = rowAjustes;
-        localStorage.setItem("recepcion_ajustes_extra_v1", JSON.stringify(ajustesExtra));
-      }
+      return base;
     }
 
-    async function subirEstadoSupabase() {
-  if (!sbClient) {
-    setSyncEtiqueta("Local", "text-amber-300");
-    return;
-  }
-  try {
-    const { error } = await sbClient
-      .from("recepcion_estado")
-      .update({
-        estado: window.estado,
-        ajustes: ajustesExtra,
-        actualizado_por: turnoActual,
-        updated_at: new Date().toISOString()
-      })
-      .eq("id", SUPABASE_ROW_ID);
-
-    setSyncEtiqueta(
-      error
-        ? "Err: " + (error.code || "") + " " + (error.message || "")
-        : "Nube OK",
-      error ? "text-rose-400" : "text-emerald-300"
-    );
-  } catch (_) {
-    setSyncEtiqueta("Sin red", "text-amber-300");
-  }
-}
-
-async function descargarEstadoSupabase() {
-  if (!sbClient) {
-    setSyncEtiqueta("Local", "text-amber-300");
-    return false;
-  }
-  try {
-    const { data, error } = await sbClient
-      .from("recepcion_estado")
-      .select("estado,ajustes")
-      .eq("id", SUPABASE_ROW_ID)
-      .maybeSingle();
-
-    if (error) {
-      setSyncEtiqueta(
-        "Err: " + (error.code || "") + " " + (error.message || ""),
-        "text-rose-400"
-      );
-      return false;
+    function setSyncEtiqueta(texto, claseColor = "text-amber-300") {
+      ["sync-etiqueta", "sync-etiqueta-login"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = texto;
+        el.className = `font-semibold ${claseColor}`;
+      });
     }
 
-    if (data) aplicarEstadoRemoto(data.estado, data.ajustes);
-    setSyncEtiqueta("Nube OK", "text-emerald-300");
-    return true;
-  } catch (_) {
-    setSyncEtiqueta("Sin red", "text-amber-300");
-    return false;
-  }
-}
-
-    window.sincronizarManualNube = async () => {
-      setSyncEtiqueta("Sincronizando...", "text-sky-300");
-      await descargarEstadoSupabase();
-      window.renderHabitaciones();
-    };
-
-    function cargarEstadoBase() {
+    function guardarLocal() {
       try {
-        const raw = JSON.parse(localStorage.getItem(APP_STATE_KEY));
-        if (raw && Array.isArray(raw.habitaciones)) {
-          aplicarEstadoRemoto(raw, null);
-        }
-        const aj = JSON.parse(localStorage.getItem("recepcion_ajustes_extra_v1"));
-        if (Array.isArray(aj)) ajustesExtra = aj;
+        localStorage.setItem(
+          APP_STATE_KEY,
+          JSON.stringify({ estado: window.estado, ajustes: ajustesExtra })
+        );
       } catch (_) {}
     }
 
-    function guardarEstadoBase() {
-      localStorage.setItem(APP_STATE_KEY, JSON.stringify(window.estado));
-      localStorage.setItem("recepcion_ajustes_extra_v1", JSON.stringify(ajustesExtra));
+    function cargarLocal() {
+      try {
+        const raw = localStorage.getItem(APP_STATE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        aplicarEstadoRemoto(parsed.estado, parsed.ajustes);
+      } catch (_) {}
+    }
+
+    function aplicarEstadoRemoto(estadoRemoto, ajustesRemotos) {
+      const limpio = crearEstadoInicial();
+      if (estadoRemoto && typeof estadoRemoto === "object") {
+        for (let i = 1; i <= TOTAL_HABITACIONES; i++) {
+          const k = String(i);
+          if (ESTADOS.includes(estadoRemoto[k])) limpio[k] = estadoRemoto[k];
+        }
+      }
+      window.estado = limpio;
+      ajustesExtra = ajustesRemotos && typeof ajustesRemotos === "object" ? ajustesRemotos : {};
+      guardarLocal();
+      renderizarHabitaciones();
+    }
+
+    function abrirModalJefes() {
+      document.getElementById("input-clave-jefes").value = "";
+      document.getElementById("error-clave-jefes").classList.add("hidden");
+      document.getElementById("modal-jefes").classList.remove("hidden");
+      document.getElementById("input-clave-jefes").focus();
+    }
+
+    function cerrarModalJefes() {
+      document.getElementById("modal-jefes").classList.add("hidden");
+    }
+
+    function validarClaveJefes() {
+      const val = document.getElementById("input-clave-jefes").value.trim();
+      if (val === CLAVE_JEFES) {
+        cerrarModalJefes();
+        entrarTurno("Jefes");
+      } else {
+        document.getElementById("error-clave-jefes").classList.remove("hidden");
+      }
+    }
+
+    function entrarTurno(nombre) {
+      turnoActual = nombre;
+      document.getElementById("badge-turno").textContent = nombre;
+      document.getElementById("pantalla-login").classList.add("hidden");
+      document.getElementById("pantalla-app").classList.remove("hidden");
+      renderizarHabitaciones();
+      descargarEstadoSupabase();
+    }
+
+    function salirTurno() {
+      turnoActual = null;
+      document.getElementById("pantalla-app").classList.add("hidden");
+      document.getElementById("pantalla-login").classList.remove("hidden");
+    }
+
+    function ciclarEstado(hab) {
+      const actual = window.estado[hab] || "libre";
+      const siguiente = ESTADOS[(ESTADOS.indexOf(actual) + 1) % ESTADOS.length];
+      window.estado[hab] = siguiente;
+      guardarLocal();
+      renderizarHabitaciones();
       subirEstadoSupabase();
     }
 
-    function abrirPantallaEntrada() {
-      document.getElementById("panel-jefes-entrada")?.classList.add("hidden");
-      document.getElementById("entrada-error-jefes")?.classList.add("hidden");
-      document.getElementById("entrada-clave-jefes").value = "";
-      document.getElementById("app-principal")?.classList.add("hidden");
-      document.getElementById("pantalla-entrada")?.classList.remove("hidden");
-    }
-
-    function mostrarAppPrincipal() {
-      document.getElementById("pantalla-entrada")?.classList.add("hidden");
-      document.getElementById("app-principal")?.classList.remove("hidden");
-    }
-
-    window.togglePanelJefes = () => document.getElementById("panel-jefes-entrada")?.classList.toggle("hidden");
-
-    window.entrarTurno = async (nombre) => {
-      esJefes = false;
-      turnoActual = nombre;
-      document.getElementById("lbl-turno-header").textContent = nombre;
-      document.getElementById("lbl-admin-header").textContent = "Turno";
-      mostrarAppPrincipal();
-      await descargarEstadoSupabase();
-      window.renderHabitaciones();
-    };
-
-    window.entrarJefes = async () => {
-      const clave = (document.getElementById("entrada-clave-jefes")?.value || "").trim();
-      if (clave === CLAVE_JEFES) {
-        esJefes = true;
-        document.getElementById("lbl-admin-header").textContent = "Jefes";
-        document.getElementById("entrada-error-jefes")?.classList.add("hidden");
-        mostrarAppPrincipal();
-        await descargarEstadoSupabase();
-        window.renderHabitaciones();
-      } else {
-        document.getElementById("entrada-error-jefes")?.classList.remove("hidden");
-      }
-    };
-
-    // Tarifas habitaciones (solo Jefes)
-    window.intentarAbrirTarifasJefes = () => {
-      document.getElementById("tarifas-error-clave").classList.add("hidden");
-      document.getElementById("tarifas-clave-input").value = "";
-      document.getElementById("tarifa-bano").value = window.estado.tarifas.bano;
-      document.getElementById("tarifa-sencilla").value = window.estado.tarifas.sencilla;
-      document.getElementById("tarifa-rato").value = window.estado.tarifas.rato;
-      if (esJefes) {
-        document.getElementById("paso-clave-tarifas").classList.add("hidden");
-        document.getElementById("paso-editar-tarifas").classList.remove("hidden");
-      } else {
-        document.getElementById("paso-clave-tarifas").classList.remove("hidden");
-        document.getElementById("paso-editar-tarifas").classList.add("hidden");
-      }
-      document.getElementById("modal-jefes-tarifas").classList.remove("hidden");
-    };
-
-    window.validarClaveParaTarifas = () => {
-      if ((document.getElementById("tarifas-clave-input").value || "").trim() === CLAVE_JEFES) {
-        esJefes = true;
-        document.getElementById("lbl-admin-header").textContent = "Jefes";
-        document.getElementById("paso-clave-tarifas").classList.add("hidden");
-        document.getElementById("paso-editar-tarifas").classList.remove("hidden");
-      } else {
-        document.getElementById("tarifas-error-clave").classList.remove("hidden");
-      }
-    };
-
-    window.guardarTarifasJefes = () => {
-      if (!esJefes) return;
-      window.estado.tarifas = {
-        bano: Number(document.getElementById("tarifa-bano").value || 50000),
-        sencilla: Number(document.getElementById("tarifa-sencilla").value || 30000),
-        rato: Number(document.getElementById("tarifa-rato").value || 20000)
-      };
-      guardarEstadoBase();
-      cerrarModalTarifasJefes();
-      window.renderHabitaciones();
-    };
-
-    window.cerrarModalTarifasJefes = () => document.getElementById("modal-jefes-tarifas").classList.add("hidden");
-
-    // Precios Vitrina / Nevera y Lavandería (solo Jefes)
-    window.intentarAbrirPreciosJefes = () => {
-      document.getElementById("precios-error-clave").classList.add("hidden");
-      document.getElementById("precios-clave-input").value = "";
-      if (esJefes) {
-        abrirEditorPreciosJefes();
-      } else {
-        document.getElementById("paso-clave-precios").classList.remove("hidden");
-        document.getElementById("paso-editar-precios").classList.add("hidden");
-        document.getElementById("btn-guardar-precios-jefes").classList.add("hidden");
-      }
-      document.getElementById("modal-jefes-precios").classList.remove("hidden");
-    };
-
-    window.validarClaveParaPrecios = () => {
-      if ((document.getElementById("precios-clave-input").value || "").trim() === CLAVE_JEFES) {
-        esJefes = true;
-        document.getElementById("lbl-admin-header").textContent = "Jefes";
-        abrirEditorPreciosJefes();
-      } else {
-        document.getElementById("precios-error-clave").classList.remove("hidden");
-      }
-    };
-
-    function abrirEditorPreciosJefes() {
-      document.getElementById("paso-clave-precios").classList.add("hidden");
-      document.getElementById("paso-editar-precios").classList.remove("hidden");
-      document.getElementById("btn-guardar-precios-jefes").classList.remove("hidden");
-      document.getElementById("precio-lavanderia-input").value = Number(window.estado.precioLavanderia || 2000);
-
-      const cont = document.getElementById("lista-editar-catalogo");
-      const titulos = { grande: "Vitrina Grande", pequena: "Vitrina Pequeña", nevera: "Nevera" };
-      cont.innerHTML = ["grande", "pequena", "nevera"].map((sec) => `
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
-          <p class="font-bold text-amber-300">${titulos[sec]}</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            ${(window.estado.catalogo[sec] || []).map((prod) => `
-              <div class="flex items-center justify-between gap-2 bg-slate-900 px-2.5 py-1.5 rounded-lg">
-                <span class="truncate text-slate-200">${prod.nombre}</span>
-                <input type="number" step="100" data-sec="${sec}" data-id="${prod.id}" value="${Number(prod.precio)}" class="precio-prod-input w-24 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-right text-emerald-300 font-mono" />
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      `).join("");
-    }
-
-    window.guardarPreciosJefes = () => {
-      if (!esJefes) return;
-      const lav = Number(document.getElementById("precio-lavanderia-input").value || 2000);
-      window.estado.precioLavanderia = lav > 0 ? lav : 2000;
-
-      document.querySelectorAll(".precio-prod-input").forEach((inp) => {
-        const sec = inp.dataset.sec;
-        const id = inp.dataset.id;
-        const nuevoPrecio = Number(inp.value);
-        if (!Number.isFinite(nuevoPrecio) || nuevoPrecio < 0) return;
-        const item = (window.estado.catalogo[sec] || []).find(p => p.id === id);
-        if (item) item.precio = nuevoPrecio;
-      });
-
-      guardarEstadoBase();
-      cerrarModalPreciosJefes();
-      window.renderHabitaciones();
-    };
-
-    window.cerrarModalPreciosJefes = () => document.getElementById("modal-jefes-precios").classList.add("hidden");
-
-    // Resumen
-    window.calcularResumen = () => {
-      const e = window.estado;
-      const hoteleria = e.habitaciones.reduce((acc, h) => acc + Number(h.cobro || 0), 0);
-      const ocupadas = e.habitaciones.filter(h => h.ocupada).length;
-      const libres = 28 - ocupadas;
-      const vitrinaTotal = Number(e.vitrina.nevera || 0) + Number(e.vitrina.grande || 0) + Number(e.vitrina.pequena || 0);
-      const lavanderia = Number(e.lavanderiaPrendas || 0) * Number(e.precioLavanderia || 2000);
-      const abonosReservas = e.reservas.reduce((acc, r) => acc + Number(r.abono || 0), 0);
-      const efectivo = Number(e.divisiones?.efectivo || 0);
-      const nequi = Number(e.divisiones?.nequi || 0);
-      return { hoteleria, ocupadas, libres, vitrinaTotal, lavanderia, abonosReservas, efectivo, nequi, totalGeneral: efectivo + nequi };
-    };
-
-    // Check-in y Salida
-    function poblarSelectTarifasCheckin(defaultTipo) {
-      const t = window.estado.tarifas;
-      const sel = document.getElementById("checkin-tipo");
-      sel.innerHTML = `
-        <option value="bano" data-monto="${t.bano}">Amanecida con baño ($${t.bano.toLocaleString("es-CO")})</option>
-        <option value="sencilla" data-monto="${t.sencilla}">Amanecida sencilla ($${t.sencilla.toLocaleString("es-CO")})</option>
-        <option value="rato" data-monto="${t.rato}">Rato ($${t.rato.toLocaleString("es-CO")})</option>
-      `;
-      sel.value = defaultTipo;
-      sincronizarMontoCheckin();
-    }
-
-    function abrirModalCheckin(num) {
-      const h = window.estado.habitaciones.find(x => x.num === num);
-      if (!h) return;
-      habCheckinActual = num;
-      document.getElementById("checkin-titulo").textContent = `Check-in Habitación ${String(num).padStart(2, "0")}`;
-      poblarSelectTarifasCheckin(num % 2 === 0 ? "sencilla" : "bano");
-      document.getElementById("checkin-metodo").value = "efectivo";
-      document.getElementById("modal-checkin").classList.remove("hidden");
-    }
-
-    function cerrarModalCheckin() {
-      habCheckinActual = null;
-      document.getElementById("modal-checkin").classList.add("hidden");
-    }
-
-    function sincronizarMontoCheckin() {
-      const sel = document.getElementById("checkin-tipo");
-      const opt = sel.options[sel.selectedIndex];
-      document.getElementById("checkin-monto").value = opt?.dataset?.monto || window.estado.tarifas.sencilla;
-    }
-
-    function confirmarCheckinYCobrar() {
-      if (!habCheckinActual) return;
-      const h = window.estado.habitaciones.find(x => x.num === habCheckinActual);
-      const tipo = document.getElementById("checkin-tipo").value;
-      const monto = Number(document.getElementById("checkin-monto").value || 0);
-      const metodo = document.getElementById("checkin-metodo").value === "nequi" ? "nequi" : "efectivo";
-      if (!h || monto <= 0) return;
-
-      h.ocupada = true;
-      h.modalidad = tipo;
-      h.cobro = monto;
-      h.metodo = metodo;
-      window.estado.divisiones[metodo] += monto;
-
-      cerrarModalCheckin();
-      guardarEstadoBase();
-      window.renderHabitaciones();
-    }
-
-    function salidaHabitacion(num) {
-      const h = window.estado.habitaciones.find(x => x.num === num);
-      if (!h) return;
-      h.ocupada = false;
-      h.modalidad = "libre";
-      guardarEstadoBase();
-      window.renderHabitaciones();
-    }
-
-    // Vitrina carrito
-    window.cambiarSubfaseVitrina = (subfase) => {
-      subfaseVitrinaActiva = ["grande", "pequena", "nevera"].includes(subfase) ? subfase : "grande";
-      const mapa = { grande: "btn-subfase-grande", pequena: "btn-subfase-pequena", nevera: "btn-subfase-nevera" };
-      Object.entries(mapa).forEach(([clave, idBtn]) => {
-        const btn = document.getElementById(idBtn);
-        if (!btn) return;
-        btn.className = clave === subfaseVitrinaActiva
-          ? "px-3 py-1.5 rounded-lg bg-sky-600 text-white font-semibold"
-          : "px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200";
-      });
-      const titulos = { grande: "Vitrina Grande", pequena: "Vitrina Pequeña", nevera: "Nevera" };
-      document.getElementById("titulo-subfase-activa").textContent = titulos[subfaseVitrinaActiva];
-      renderCatalogoVitrina();
-    };
-
-    function agregarAlCarrito(sec, prod) {
-      const existente = carritoVitrina.find(i => i.sec === sec && i.id === prod.id);
-      if (existente) {
-        existente.cant += 1;
-        existente.precio = Number(prod.precio);
-      } else {
-        carritoVitrina.push({ sec, id: prod.id, nombre: prod.nombre, precio: Number(prod.precio), cant: 1 });
-      }
-      renderCatalogoVitrina();
-      renderCarritoVitrina();
-    }
-
-    window.restarDelCarrito = (sec, id) => {
-      const idx = carritoVitrina.findIndex(i => i.sec === sec && i.id === id);
-      if (idx === -1) return;
-      carritoVitrina[idx].cant -= 1;
-      if (carritoVitrina[idx].cant <= 0) carritoVitrina.splice(idx, 1);
-      renderCatalogoVitrina();
-      renderCarritoVitrina();
-    };
-
-    window.limpiarCarritoVitrina = () => {
-      carritoVitrina = [];
-      renderCatalogoVitrina();
-      renderCarritoVitrina();
-    };
-
-    window.cobrarCarritoVitrina = (metodo) => {
-      if (!carritoVitrina.length) return;
-      const metodoFinal = metodo === "nequi" ? "nequi" : "efectivo";
-      let totalCompra = 0;
-
-      carritoVitrina.forEach((item) => {
-        const subtotal = Number(item.precio) * Number(item.cant);
-        totalCompra += subtotal;
-        window.estado.vitrina[item.sec] = Number(window.estado.vitrina[item.sec] || 0) + subtotal;
-      });
-
-      window.estado.vitrinaPorMetodo[metodoFinal] = Number(window.estado.vitrinaPorMetodo[metodoFinal] || 0) + totalCompra;
-      window.estado.divisiones[metodoFinal] = Number(window.estado.divisiones[metodoFinal] || 0) + totalCompra;
-      window.estado.comprasVitrina.unshift({
-        id: "cmp_" + Date.now(),
-        turno: turnoActual,
-        metodo: metodoFinal,
-        total: totalCompra,
-        fecha: new Date().toLocaleString("es-CO"),
-        items: carritoVitrina.map(i => ({ nombre: i.nombre, cant: i.cant, precio: i.precio, sec: i.sec }))
-      });
-
-      carritoVitrina = [];
-      guardarEstadoBase();
-      window.renderHabitaciones();
-    };
-
-    function renderCatalogoVitrina() {
-      const cont = document.getElementById("grid-catalogo-subfase");
-      if (!cont) return;
-      const lista = window.estado.catalogo[subfaseVitrinaActiva] || [];
-      document.getElementById("contador-items-subfase").textContent = `${lista.length} productos`;
-      cont.innerHTML = "";
-
-      lista.forEach((prod) => {
-        const enCarrito = carritoVitrina.find(i => i.sec === subfaseVitrinaActiva && i.id === prod.id)?.cant || 0;
-        const wrap = document.createElement("div");
-        wrap.className = "p-2.5 rounded-xl bg-slate-950 border border-slate-700 flex flex-col justify-between gap-2";
-
-        const btnAdd = document.createElement("button");
-        btnAdd.className = "text-left hover:text-sky-300 transition";
-        btnAdd.innerHTML = `
-          <div class="font-semibold text-white leading-tight">${prod.nombre}</div>
-          <div class="text-[11px] text-emerald-300 font-mono mt-0.5">$${Number(prod.precio).toLocaleString("es-CO")}</div>
-        `;
-        btnAdd.onclick = () => agregarAlCarrito(subfaseVitrinaActiva, prod);
-
-        const barra = document.createElement("div");
-        barra.className = "flex items-center justify-between gap-1 pt-1 border-t border-slate-800";
-        barra.innerHTML = `
-          <span class="text-[11px] text-cyan-300 font-mono">Carrito: <b>${enCarrito}</b></span>
-          <button onclick="restarDelCarrito('${subfaseVitrinaActiva}', '${prod.id}')" class="w-6 h-6 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-bold leading-none" title="Restar 1">-</button>
-        `;
-
-        wrap.appendChild(btnAdd);
-        wrap.appendChild(barra);
-        cont.appendChild(wrap);
-      });
-    }
-
-    function renderCarritoVitrina() {
-      const ul = document.getElementById("lista-carrito-vitrina");
-      const totalItems = carritoVitrina.reduce((s, i) => s + i.cant, 0);
-      const totalMonto = carritoVitrina.reduce((s, i) => s + i.cant * i.precio, 0);
-      document.getElementById("carrito-resumen-cant").textContent =
-        `${totalItems} productos · Total: $${totalMonto.toLocaleString("es-CO")}`;
-
-      if (!ul) return;
-      ul.innerHTML = carritoVitrina.map(i => `
-        <li class="py-2 flex items-center justify-between gap-2">
-          <span><b>${i.cant}x</b> ${i.nombre} <span class="text-slate-400">(${i.sec})</span></span>
-          <div class="flex items-center gap-2">
-            <span class="text-emerald-300 font-mono">$${(i.cant * i.precio).toLocaleString("es-CO")}</span>
-            <button onclick="restarDelCarrito('${i.sec}', '${i.id}')" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold">-</button>
-          </div>
-        </li>
-      `).join("") || `<li class="py-2 text-slate-500">Toca un producto arriba para armar la compra.</li>`;
-
-      const hist = document.getElementById("historial-compras-vitrina");
-      if (!hist) return;
-      hist.innerHTML = (window.estado.comprasVitrina || []).slice(0, 8).map(c => `
-        <li class="py-1.5 flex flex-wrap justify-between gap-2">
-          <span>${c.items.map(x => `${x.cant}x ${x.nombre}`).join(", ")}</span>
-          <span class="font-mono ${c.metodo === "nequi" ? "text-purple-300" : "text-emerald-300"}">
-            $${Number(c.total).toLocaleString("es-CO")} (${c.metodo.toUpperCase()})
-          </span>
-        </li>
-      `).join("") || `<li class="py-1.5 text-slate-500">Sin compras cobradas aún.</li>`;
-    }
-
-    window.renderHabitaciones = () => {
-      const t = window.estado.tarifas;
-      const precioLav = Number(window.estado.precioLavanderia || 2000);
-      document.getElementById("lbl-tarifas-activas").textContent =
-        `Baño $${t.bano.toLocaleString("es-CO")} · Sencilla $${t.sencilla.toLocaleString("es-CO")} · Rato $${t.rato.toLocaleString("es-CO")}`;
-      document.getElementById("titulo-lavanderia").textContent =
-        `Lavandería (base $${precioLav.toLocaleString("es-CO")}/prenda)`;
-
+    function renderizarHabitaciones() {
       const grid = document.getElementById("grid-habitaciones");
-      if (grid) {
-        grid.innerHTML = "";
-        window.estado.habitaciones.forEach((h) => {
-          const card = document.createElement("div");
-          card.className = `p-3 rounded-xl border flex flex-col justify-between gap-2 ${
-            h.ocupada ? "border-rose-700/70 bg-rose-950/35" : "border-emerald-700/70 bg-emerald-950/25"
-          }`;
-          card.innerHTML = `
-            <div>
-              <div class="flex justify-between items-center">
-                <strong class="text-sm text-white">Hab ${String(h.num).padStart(2, "0")}</strong>
-                <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-900/80 text-slate-200">${h.ocupada ? h.modalidad : "Libre"}</span>
-              </div>
-              <div class="text-[11px] text-slate-300 mt-1">
-                ${h.ocupada ? `Cobrado: $${Number(h.cobro).toLocaleString("es-CO")} (${h.metodo})` : "Lista para check-in"}
-              </div>
-            </div>
-            ${
-              h.ocupada
-                ? `<button onclick="salidaHabitacion(${h.num})" class="w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">Salida</button>`
-                : `<button onclick="abrirModalCheckin(${h.num})" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Check-in</button>`
-            }
-          `;
-          grid.appendChild(card);
-        });
+      if (!grid) return;
+
+      const conteo = { libre: 0, ocupada: 0, limpieza: 0, mantenimiento: 0 };
+      grid.innerHTML = "";
+
+      for (let i = 1; i <= TOTAL_HABITACIONES; i++) {
+        const k = String(i);
+        const est = ESTADOS.includes(window.estado[k]) ? window.estado[k] : "libre";
+        conteo[est]++;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => ciclarEstado(k);
+        btn.className = `rounded-xl border p-3 text-left transition active:scale-[0.98] ${ESTILO_ESTADO[est]}`;
+        btn.innerHTML = `
+          <div class="text-xs opacity-75">Habitación</div>
+          <div class="text-xl font-bold">${i}</div>
+          <div class="text-xs uppercase tracking-wide mt-1">${est}</div>
+        `;
+        grid.appendChild(btn);
       }
 
-      const r = window.calcularResumen();
-      const vEf = Number(window.estado.vitrinaPorMetodo?.efectivo || 0);
-      const vNq = Number(window.estado.vitrinaPorMetodo?.nequi || 0);
-
-      document.getElementById("resumen-hab-txt").textContent =
-        `Libres: ${r.libres} · Ocupadas: ${r.ocupadas} · Efectivo: $${r.efectivo.toLocaleString("es-CO")} · Nequi: $${r.nequi.toLocaleString("es-CO")}`;
-      document.getElementById("cierre-efectivo-total").textContent = `$${r.efectivo.toLocaleString("es-CO")}`;
-      document.getElementById("cierre-nequi-total").textContent = `$${r.nequi.toLocaleString("es-CO")}`;
-      document.getElementById("cierre-efectivo-vitrina").textContent = `Vitrina/Nevera Efectivo: $${vEf.toLocaleString("es-CO")}`;
-      document.getElementById("cierre-nequi-vitrina").textContent = `Vitrina/Nevera Nequi: $${vNq.toLocaleString("es-CO")}`;
-
-      document.getElementById("sub-nevera").textContent = `$${Number(window.estado.vitrina.nevera || 0).toLocaleString("es-CO")}`;
-      document.getElementById("sub-grande").textContent = `$${Number(window.estado.vitrina.grande || 0).toLocaleString("es-CO")}`;
-      document.getElementById("sub-pequena").textContent = `$${Number(window.estado.vitrina.pequena || 0).toLocaleString("es-CO")}`;
-      document.getElementById("resumen-vitrina").textContent =
-        `Total Vitrina y Nevera: $${r.vitrinaTotal.toLocaleString("es-CO")} · Efectivo: $${vEf.toLocaleString("es-CO")} · Nequi: $${vNq.toLocaleString("es-CO")}`;
-      document.getElementById("resumen-lavanderia").textContent = `Prendas: ${window.estado.lavanderiaPrendas} · Subtotal: $${r.lavanderia.toLocaleString("es-CO")}`;
-
-      renderCatalogoVitrina();
-      renderCarritoVitrina();
-      renderReservas();
-      actualizarPreviewCorte();
-      actualizarVisorInformesWA();
-    };
-
-    function registrarReserva() {
-      const cliente = document.getElementById("res-cliente").value.trim();
-      const hab = Number(document.getElementById("res-hab").value);
-      const abono = Number(document.getElementById("res-abono").value);
-      const metodo = document.getElementById("res-metodo").value === "nequi" ? "nequi" : "efectivo";
-      if (!cliente || !hab || !abono) return;
-      window.estado.reservas.push({ cliente, hab, abono, metodo, fecha: new Date().toLocaleString("es-CO") });
-      window.estado.divisiones[metodo] += abono;
-      document.getElementById("res-cliente").value = "";
-      document.getElementById("res-hab").value = "";
-      document.getElementById("res-abono").value = "";
-      guardarEstadoBase();
-      window.renderHabitaciones();
+      document.getElementById("cnt-libre").textContent = conteo.libre;
+      document.getElementById("cnt-ocupada").textContent = conteo.ocupada;
+      document.getElementById("cnt-limpieza").textContent = conteo.limpieza;
+      document.getElementById("cnt-mantenimiento").textContent = conteo.mantenimiento;
     }
 
-    function renderReservas() {
-      const ul = document.getElementById("lista-reservas");
-      if (!ul) return;
-      ul.innerHTML = window.estado.reservas.map(r =>
-        `<li class="py-2 flex justify-between"><span>Hab ${r.hab} — ${r.cliente} (${r.metodo})</span><span class="text-emerald-300">$${Number(r.abono).toLocaleString("es-CO")}</span></li>`
-      ).join("") || `<li class="py-2 text-slate-500">Sin reservaciones registradas.</li>`;
-    }
-
-    function registrarLavanderia() {
-      const prendas = Number(document.getElementById("lav-prendas").value);
-      const metodo = document.getElementById("lav-metodo").value === "nequi" ? "nequi" : "efectivo";
-      if (!prendas) return;
-      const total = prendas * Number(window.estado.precioLavanderia || 2000);
-      window.estado.lavanderiaPrendas += prendas;
-      window.estado.divisiones[metodo] += total;
-      guardarEstadoBase();
-      window.renderHabitaciones();
-    }
-
-    function cambiarTab(nombre) {
-      ["habitaciones", "reservas", "vitrina", "lavanderia", "cierre"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== nombre);
-        const btn = document.getElementById("tab-btn-" + t);
-        if (btn) {
-          btn.className = t === nombre
-            ? "px-3 py-1.5 rounded-lg bg-sky-600 text-white font-semibold"
-            : "px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700";
-        }
-      });
-      if (nombre === "cierre") {
-        actualizarPreviewCorte();
-        actualizarVisorInformesWA();
+    function enviarReporteWhatsApp() {
+      const conteo = { libre: 0, ocupada: 0, limpieza: 0, mantenimiento: 0 };
+      for (let i = 1; i <= TOTAL_HABITACIONES; i++) {
+        const est = window.estado[String(i)] || "libre";
+        conteo[est] = (conteo[est] || 0) + 1;
       }
-    }
-
-    const mesActualClave = (f = new Date()) => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}`;
-
-    function construirTextoConAjustes(baseTexto, mesClave) {
-      const lista = ajustesExtra.filter(a => a.mes === mesClave);
-      const totalAj = lista.reduce((acc, a) => acc + Number(a.monto || 0), 0);
-      const lineas = lista.length
-        ? lista.map(a => `• ${a.nombre} (${a.metodo}): ${a.monto >= 0 ? "+" : "-"}$${Math.abs(a.monto).toLocaleString("es-CO")}`)
-        : ["• Sin ajustes extra en el mes"];
-      return [baseTexto, "", "*Ajustes / Costos extra:*", ...lineas, `Subtotal ajustes: ${totalAj >= 0 ? "+" : "-"}$${Math.abs(totalAj).toLocaleString("es-CO")}`].join("\n");
-    }
-
-    window.agregarAjusteConNombre = () => {
-      const nombre = (document.getElementById("ajuste-nombre").value || "").trim();
-      const monto = Number(document.getElementById("ajuste-monto").value);
-      const metodo = document.getElementById("ajuste-metodo").value === "nequi" ? "nequi" : "efectivo";
-      if (!nombre || !Number.isFinite(monto) || monto === 0) return;
-
-      const ahora = new Date();
-      const mes = mesActualClave(ahora);
-      ajustesExtra.push({ nombre, monto, metodo, mes, turno: turnoActual, fecha: ahora.toLocaleString("es-CO") });
-      window.estado.divisiones[metodo] += monto;
-      guardarEstadoBase();
-      document.getElementById("ajuste-nombre").value = "";
-      document.getElementById("ajuste-monto").value = "";
-      window.renderHabitaciones();
-      window.generarInformeMensual(mes);
-      actualizarVisorInformesWA();
-    };
-
-    window.generarInformeMensual = (mesForzado) => {
-      const input = document.getElementById("mes-informe");
-      const mes = mesForzado || input.value || mesActualClave();
-      input.value = mes;
-      const r = window.calcularResumen();
-      const encabezado = [
-        `*INFORME MENSUAL (${mes})*`,
-        `Efectivo: $${r.efectivo.toLocaleString("es-CO")}`,
-        `Nequi: $${r.nequi.toLocaleString("es-CO")}`,
-        `Total neto: *$${r.totalGeneral.toLocaleString("es-CO")}*`
+      const texto = [
+        `Reporte Media Luna — Turno: ${turnoActual || "Recepción"}`,
+        `Libres: ${conteo.libre} | Ocupadas: ${conteo.ocupada} | Limpieza: ${conteo.limpieza} | Mantenimiento: ${conteo.mantenimiento}`
       ].join("\n");
-      const texto = construirTextoConAjustes(encabezado, mes);
-      document.getElementById("salida-informe-mensual").textContent = texto;
-      return texto;
-    };
-
-    window.copiarInformeMensual = () => navigator.clipboard?.writeText(document.getElementById("salida-informe-mensual").textContent || "");
-
-    window.actualizarPreviewCorte = () => {
-      const el = document.getElementById("preview-corte-turno");
-      if (!el) return;
-      const r = window.calcularResumen();
-      const vEf = Number(window.estado.vitrinaPorMetodo?.efectivo || 0);
-      const vNq = Number(window.estado.vitrinaPorMetodo?.nequi || 0);
-      const base = [
-        `*INFORME DE TURNO — RECEPCIÓN (${new Date().toLocaleDateString("es-CO")})*`,
-        `Turno: ${turnoActual}`,
-        `*Divisiones de caja:*`,
-        `• Efectivo: $${r.efectivo.toLocaleString("es-CO")}`,
-        `• Nequi: $${r.nequi.toLocaleString("es-CO")}`,
-        `*Hotelería (28 hab):* Libres ${r.libres} | Ocupadas ${r.ocupadas} — $${r.hoteleria.toLocaleString("es-CO")}`,
-        `*Vitrina y Nevera:* Grande $${window.estado.vitrina.grande.toLocaleString("es-CO")} | Pequeña $${window.estado.vitrina.pequena.toLocaleString("es-CO")} | Nevera $${window.estado.vitrina.nevera.toLocaleString("es-CO")} (Ef: $${vEf.toLocaleString("es-CO")} · Nequi: $${vNq.toLocaleString("es-CO")})`,
-        `*Lavandería:* ${window.estado.lavanderiaPrendas} prendas ($${r.lavanderia.toLocaleString("es-CO")})`,
-        `*Reservaciones:* Abonos $${r.abonosReservas.toLocaleString("es-CO")}`,
-        `*Total general:* $${r.totalGeneral.toLocaleString("es-CO")}`
-      ].join("\n");
-      el.textContent = construirTextoConAjustes(base, mesActualClave());
-    };
-
-    function normalizarNumeroCO(raw) {
-      const digits = String(raw || "").replace(/\D/g, "");
-      if (!digits) return "";
-      if (digits.startsWith("57") && digits.length >= 12) return digits;
-      if (digits.length === 10) return "57" + digits;
-      return digits;
+      window.open(`https://wa.me/${WA_FIJO}?text=${encodeURIComponent(texto)}`, "_blank");
     }
 
-    function obtenerEtiquetaDestinoWA() {
-      const modo = document.getElementById("sel-destino-wa")?.value || "fijo";
-      if (modo === "elegir") return "Selector de WhatsApp / Compartir";
-      if (modo === "celular") {
-        const limpio = normalizarNumeroCO(document.getElementById("input-numero-wa")?.value);
-        return limpio ? limpio.replace(/^57/, "") : "Sin número";
-      }
-      return "3183660720";
-    }
-
-    window.toggleDestinoWA = () => {
-      const modo = document.getElementById("sel-destino-wa")?.value || "fijo";
-      const input = document.getElementById("input-numero-wa");
-      localStorage.setItem(WA_MODO_KEY, modo);
-      if (input) input.classList.toggle("hidden", modo !== "celular");
-      const lbl = document.getElementById("lbl-destino-wa");
-      if (lbl) lbl.textContent = obtenerEtiquetaDestinoWA();
-    };
-
-    window.verInformeEnVisor = (tipo) => {
-      tipoInformeActivoWA = tipo === "mes" ? "mes" : "corte";
-      actualizarVisorInformesWA();
-    };
-
-    window.actualizarVisorInformesWA = () => {
-      const lbl = document.getElementById("lbl-destino-wa");
-      if (lbl) lbl.textContent = obtenerEtiquetaDestinoWA();
-      const visor = document.getElementById("visor-informe-destino");
-      if (!visor) return;
-      const texto = tipoInformeActivoWA === "mes"
-        ? (window.generarInformeMensual?.() || "")
-        : (document.getElementById("preview-corte-turno")?.textContent || "");
-      visor.textContent = texto || "Sin datos para mostrar.";
-    };
-
-    function despacharTextoWhatsApp(texto, volverAEntrada = false) {
-      const modo = document.getElementById("sel-destino-wa")?.value || "fijo";
-      const input = document.getElementById("input-numero-wa");
-      if (modo === "elegir") {
-        if (navigator.share) {
-          navigator.share({ title: "Informe Recepción", text: texto })
-            .then(() => { if (volverAEntrada) abrirPantallaEntrada(); })
-            .catch(() => {});
-          return;
-        }
-        window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank");
-        if (volverAEntrada) abrirPantallaEntrada();
+    async function subirEstadoSupabase() {
+      if (!sbClient) {
+        setSyncEtiqueta("Local", "text-amber-300");
         return;
       }
-      let destino = WA_FIJO;
-      if (modo === "celular") {
-        const limpio = normalizarNumeroCO(input?.value);
-        if (!limpio) {
-          alert("Escribe el número de celular al que quieres enviar el informe.");
-          input?.focus();
-          return;
-        }
-        localStorage.setItem(WA_CEL_KEY, limpio.replace(/^57/, ""));
-        destino = limpio;
+      try {
+        const { error } = await sbClient
+          .from("recepcion_estado")
+          .update({
+            estado: window.estado,
+            ajustes: ajustesExtra,
+            actualizado_por: turnoActual,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", SUPABASE_ROW_ID);
+
+        setSyncEtiqueta(
+          error
+            ? "Err: " + (error.code || "") + " " + (error.message || "")
+            : "Nube OK",
+          error ? "text-rose-400" : "text-emerald-300"
+        );
+      } catch (_) {
+        setSyncEtiqueta("Sin red", "text-amber-300");
       }
-      window.open(`https://wa.me/${destino}?text=${encodeURIComponent(texto)}`, "_blank");
-      if (volverAEntrada) abrirPantallaEntrada();
     }
 
-    window.enviarCorteManualWhatsApp = () => {
-      const texto = document.getElementById("preview-corte-turno")?.textContent || "";
-      verInformeEnVisor("corte");
-      despacharTextoWhatsApp(texto, true);
-    };
+    async function descargarEstadoSupabase() {
+      if (!sbClient) {
+        setSyncEtiqueta("Local", "text-amber-300");
+        return false;
+      }
+      try {
+        const { data, error } = await sbClient
+          .from("recepcion_estado")
+          .select("estado,ajustes")
+          .eq("id", SUPABASE_ROW_ID)
+          .maybeSingle();
 
-    window.enviarInformeMensualWhatsApp = () => {
-      const texto = window.generarInformeMensual?.() || "";
-      verInformeEnVisor("mes");
-      despacharTextoWhatsApp(texto, true);
-    };
+        if (error) {
+          setSyncEtiqueta(
+            "Err: " + (error.code || "") + " " + (error.message || ""),
+            "text-rose-400"
+          );
+          return false;
+        }
 
-    window.enviarCortePendienteWhatsApp = () => {
-      const p = cortesPendientes[0];
-      if (p) despacharTextoWhatsApp(p.texto, true);
-    };
+        if (data) aplicarEstadoRemoto(data.estado, data.ajustes);
+        setSyncEtiqueta("Nube OK", "text-emerald-300");
+        return true;
+      } catch (_) {
+        setSyncEtiqueta("Sin red", "text-amber-300");
+        return false;
+      }
+    }
 
-    window.marcarCorteEnviado = () => {
-      cortesPendientes.shift();
-      document.getElementById("banner-corte-pendiente")?.classList.add("hidden");
-    };
-
-    (() => {
-      const modo = localStorage.getItem(WA_MODO_KEY) || "fijo";
-      const cel = localStorage.getItem(WA_CEL_KEY) || "";
-      const sel = document.getElementById("sel-destino-wa");
-      const input = document.getElementById("input-numero-wa");
-      if (sel) sel.value = modo;
-      if (input) input.value = cel;
-      window.toggleDestinoWA();
-    })();
-
-    cargarEstadoBase();
-    window.cambiarSubfaseVitrina("grande");
-    window.renderHabitaciones();
-    abrirPantallaEntrada();
-    descargarEstadoSupabase().then(() => window.renderHabitaciones());
+    cargarLocal();
+    renderizarHabitaciones();
+    descargarEstadoSupabase();
   </script>
 </body>
 </html>
