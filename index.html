@@ -272,7 +272,7 @@
     </div>
   </div>
 
-  <!-- MENÚ EXTRA JEFES (Stacks/Pedido, Precios Vitrina/Lavandería y Tarifas Habitaciones) -->
+  <!-- MENÚ EXTRA JEFES -->
   <div id="modal-menu-jefes" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-indigo-600/60 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col p-5 space-y-4 text-sm shadow-2xl">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
@@ -297,7 +297,6 @@
           <button id="jtab-btn-tarifas" onclick="cambiarTabJefes('tarifas')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Tarifas Habitaciones</button>
         </div>
 
-        <!-- Subpestaña 1: Stacks y Pedido -->
         <div id="jtab-stacks" class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl p-3">
             <div id="resumen-stacks-jefes" class="text-amber-300 font-semibold">Calculando pedido...</div>
@@ -309,7 +308,6 @@
           <div id="lista-stacks-jefes" class="space-y-3"></div>
         </div>
 
-        <!-- Subpestaña 2: Precios Vitrina / Lavandería -->
         <div id="jtab-precios" class="hidden space-y-3">
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
             <label class="text-cyan-300 font-semibold">Valor lavandería por prenda ($)</label>
@@ -318,7 +316,6 @@
           <div id="lista-editar-catalogo" class="space-y-3"></div>
         </div>
 
-        <!-- Subpestaña 3: Tarifas Habitaciones -->
         <div id="jtab-tarifas" class="hidden space-y-3 max-w-md">
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5">
             <label class="block text-slate-300">Amanecida con baño ($)</label>
@@ -425,6 +422,7 @@
       habitaciones: Array.from({ length: 28 }, (_, i) => ({
         num: i + 1,
         ocupada: false,
+        limpieza: false,
         modalidad: "libre",
         cobro: 0,
         metodo: "efectivo"
@@ -468,9 +466,24 @@
 
     function aplicarEstadoRemoto(rowEstado, rowAjustes) {
       if (rowEstado && Array.isArray(rowEstado.habitaciones)) {
+        const habsNorm = Array.from({ length: 28 }, (_, i) => {
+          const prev = rowEstado.habitaciones.find(h => Number(h.num) === i + 1) || {};
+          const ocupada = Boolean(prev.ocupada);
+          const limpieza = !ocupada && (Boolean(prev.limpieza) || prev.modalidad === "limpieza");
+          return {
+            num: i + 1,
+            ocupada,
+            limpieza,
+            modalidad: ocupada ? (prev.modalidad || "bano") : (limpieza ? "limpieza" : "libre"),
+            cobro: Number(prev.cobro || 0),
+            metodo: prev.metodo === "nequi" ? "nequi" : "efectivo"
+          };
+        });
+
         window.estado = {
           ...window.estado,
           ...rowEstado,
+          habitaciones: habsNorm,
           tarifas: { ...window.estado.tarifas, ...(rowEstado.tarifas || {}) },
           precioLavanderia: Number(rowEstado.precioLavanderia || 2000),
           catalogo: {
@@ -773,7 +786,6 @@
     window.guardarTodoMenuJefes = () => {
       if (!esJefes) return;
 
-      // Stacks
       const stocks = {};
       const mins = {};
       const objs = {};
@@ -827,6 +839,7 @@
       window.estado.habitaciones = Array.from({ length: 28 }, (_, i) => ({
         num: i + 1,
         ocupada: false,
+        limpieza: false,
         modalidad: "libre",
         cobro: 0,
         metodo: "efectivo"
@@ -852,16 +865,17 @@
       const e = window.estado;
       const hoteleria = e.habitaciones.reduce((acc, h) => acc + Number(h.cobro || 0), 0);
       const ocupadas = e.habitaciones.filter(h => h.ocupada).length;
-      const libres = 28 - ocupadas;
+      const enLimpieza = e.habitaciones.filter(h => !h.ocupada && h.limpieza).length;
+      const libres = 28 - ocupadas - enLimpieza;
       const vitrinaTotal = Number(e.vitrina.nevera || 0) + Number(e.vitrina.grande || 0) + Number(e.vitrina.pequena || 0);
       const lavanderia = Number(e.lavanderiaPrendas || 0) * Number(e.precioLavanderia || 2000);
       const abonosReservas = e.reservas.reduce((acc, r) => acc + Number(r.abono || 0), 0);
       const efectivo = Number(e.divisiones?.efectivo || 0);
       const nequi = Number(e.divisiones?.nequi || 0);
-      return { hoteleria, ocupadas, libres, vitrinaTotal, lavanderia, abonosReservas, efectivo, nequi, totalGeneral: efectivo + nequi };
+      return { hoteleria, ocupadas, enLimpieza, libres, vitrinaTotal, lavanderia, abonosReservas, efectivo, nequi, totalGeneral: efectivo + nequi };
     };
 
-    // Check-in y Salida
+    // Check-in, Salida y Limpieza
     function poblarSelectTarifasCheckin(defaultTipo) {
       const t = window.estado.tarifas;
       const sel = document.getElementById("checkin-tipo");
@@ -904,6 +918,7 @@
       if (!h || monto <= 0) return;
 
       h.ocupada = true;
+      h.limpieza = false;
       h.modalidad = tipo;
       h.cobro = monto;
       h.metodo = metodo;
@@ -918,6 +933,17 @@
       const h = window.estado.habitaciones.find(x => x.num === num);
       if (!h) return;
       h.ocupada = false;
+      h.limpieza = true;
+      h.modalidad = "limpieza";
+      guardarEstadoBase();
+      window.renderHabitaciones();
+    }
+
+    function finalizarLimpieza(num) {
+      const h = window.estado.habitaciones.find(x => x.num === num);
+      if (!h) return;
+      h.ocupada = false;
+      h.limpieza = false;
       h.modalidad = "libre";
       guardarEstadoBase();
       window.renderHabitaciones();
@@ -1094,24 +1120,39 @@
       if (grid) {
         grid.innerHTML = "";
         window.estado.habitaciones.forEach((h) => {
+          const enLimpieza = !h.ocupada && Boolean(h.limpieza);
           const card = document.createElement("div");
           card.className = `p-3 rounded-xl border flex flex-col justify-between gap-2 ${
-            h.ocupada ? "border-rose-700/70 bg-rose-950/35" : "border-emerald-700/70 bg-emerald-950/25"
+            h.ocupada
+              ? "border-rose-700/70 bg-rose-950/35"
+              : enLimpieza
+                ? "border-cyan-600/70 bg-cyan-950/30"
+                : "border-emerald-700/70 bg-emerald-950/25"
           }`;
           card.innerHTML = `
             <div>
               <div class="flex justify-between items-center">
                 <strong class="text-sm text-white">Hab ${String(h.num).padStart(2, "0")}</strong>
-                <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-900/80 text-slate-200">${h.ocupada ? h.modalidad : "Libre"}</span>
+                <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-900/80 text-slate-200">${
+                  h.ocupada ? h.modalidad : enLimpieza ? "Limpieza" : "Libre"
+                }</span>
               </div>
               <div class="text-[11px] text-slate-300 mt-1">
-                ${h.ocupada ? `Cobrado: $${Number(h.cobro).toLocaleString("es-CO")} (${h.metodo})` : "Lista para check-in"}
+                ${
+                  h.ocupada
+                    ? `Cobrado: $${Number(h.cobro).toLocaleString("es-CO")} (${h.metodo})`
+                    : enLimpieza
+                      ? "Pendiente de aseo"
+                      : "Lista para check-in"
+                }
               </div>
             </div>
             ${
               h.ocupada
                 ? `<button onclick="salidaHabitacion(${h.num})" class="w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">Salida</button>`
-                : `<button onclick="abrirModalCheckin(${h.num})" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Check-in</button>`
+                : enLimpieza
+                  ? `<button onclick="finalizarLimpieza(${h.num})" class="w-full py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold">Listo / Disponible</button>`
+                  : `<button onclick="abrirModalCheckin(${h.num})" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Check-in</button>`
             }
           `;
           grid.appendChild(card);
@@ -1124,7 +1165,7 @@
       const ped = calcularPedidoVitrina();
 
       document.getElementById("resumen-hab-txt").textContent =
-        `Libres: ${r.libres} · Ocupadas: ${r.ocupadas} · Efectivo: $${r.efectivo.toLocaleString("es-CO")} · Nequi: $${r.nequi.toLocaleString("es-CO")}`;
+        `Libres: ${r.libres} · Ocupadas: ${r.ocupadas} · Limpieza: ${r.enLimpieza} · Efectivo: $${r.efectivo.toLocaleString("es-CO")} · Nequi: $${r.nequi.toLocaleString("es-CO")}`;
       document.getElementById("cierre-efectivo-total").textContent = `$${r.efectivo.toLocaleString("es-CO")}`;
       document.getElementById("cierre-nequi-total").textContent = `$${r.nequi.toLocaleString("es-CO")}`;
       document.getElementById("cierre-efectivo-vitrina").textContent = `Vitrina/Nevera Efectivo: $${vEf.toLocaleString("es-CO")}`;
@@ -1255,7 +1296,7 @@
         `*Divisiones de caja:*`,
         `• Efectivo: $${r.efectivo.toLocaleString("es-CO")}`,
         `• Nequi: $${r.nequi.toLocaleString("es-CO")}`,
-        `*Hotelería (28 hab):* Libres ${r.libres} | Ocupadas ${r.ocupadas} — $${r.hoteleria.toLocaleString("es-CO")}`,
+        `*Hotelería (28 hab):* Libres ${r.libres} | Ocupadas ${r.ocupadas} | Limpieza ${r.enLimpieza} — $${r.hoteleria.toLocaleString("es-CO")}`,
         `*Vitrina y Nevera:* Grande $${window.estado.vitrina.grande.toLocaleString("es-CO")} | Pequeña $${window.estado.vitrina.pequena.toLocaleString("es-CO")} | Nevera $${window.estado.vitrina.nevera.toLocaleString("es-CO")} (Ef: $${vEf.toLocaleString("es-CO")} · Nequi: $${vNq.toLocaleString("es-CO")})`,
         `*Lavandería:* ${window.estado.lavanderiaPrendas} prendas ($${r.lavanderia.toLocaleString("es-CO")})`,
         `*Reservaciones:* Abonos $${r.abonosReservas.toLocaleString("es-CO")}`,
